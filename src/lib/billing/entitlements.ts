@@ -344,7 +344,9 @@ export async function refundAiActionQuota(
   amount: number = 1
 ): Promise<void> {
   try {
-    await supabase.rpc("refund_ai_action", {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id !== userId) return;
+    await createAdminClient().rpc("refund_ai_action", {
       p_user_id: userId,
       p_amount: amount,
     });
