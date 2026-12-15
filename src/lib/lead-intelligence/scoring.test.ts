@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeLeadScore, computeUrgency, computePriority, countHiringSignals, type ScoreInputs } from "./scoring";
+import { computeLeadScore, computeUrgency, computePriority, countBuyingSignals, type ScoreInputs } from "./scoring";
 
 /**
  * Final-review test suite (Phase 9). These are the deterministic
@@ -16,7 +16,7 @@ const baseInputs: ScoreInputs = {
   daysSinceLastInteraction: null,
   outstandingPromiseCount: 0,
   outstandingFollowUpCount: 0,
-  recentHiringSignalCount: 0,
+  recentBuyingSignalCount: 0,
 };
 
 describe("computeLeadScore", () => {
@@ -59,7 +59,7 @@ describe("computeUrgency", () => {
       daysSinceLastInteraction: 500,
       outstandingPromiseCount: 50,
       outstandingFollowUpCount: 50,
-      recentHiringSignalCount: 50,
+      recentBuyingSignalCount: 50,
     });
     expect(extreme.score).toBeGreaterThanOrEqual(0);
     expect(extreme.score).toBeLessThanOrEqual(100);
@@ -76,18 +76,18 @@ describe("computePriority", () => {
   });
 });
 
-describe("countHiringSignals", () => {
-  it("counts interactions containing hiring-related signals, one per interaction", () => {
+describe("countBuyingSignals", () => {
+  it("counts product and service buying signals, one per interaction", () => {
     expect(
-      countHiringSignals([
-        { ai_buying_signals: ["hiring drivers", "needs staff"] }, // 2 signals, 1 interaction → 1
-        { ai_buying_signals: ["expanding fleet"] },
-        { ai_buying_signals: ["price sensitive"] }, // not a hiring signal
+      countBuyingSignals([
+        { ai_buying_signals: ["requested product demo", "budget approved"] },
+        { ai_buying_signals: ["requested consulting proposal"] },
+        { ai_buying_signals: [] },
       ])
     ).toBe(2);
   });
 
   it("tolerates null/malformed ai_buying_signals without throwing — AI columns are not guaranteed clean", () => {
-    expect(countHiringSignals([{ ai_buying_signals: null }, { ai_buying_signals: undefined }])).toBe(0);
+    expect(countBuyingSignals([{ ai_buying_signals: null }, { ai_buying_signals: undefined }])).toBe(0);
   });
 });

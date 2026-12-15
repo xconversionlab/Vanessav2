@@ -47,7 +47,7 @@ export function CompanyAI({ company }: { company: Company }) {
           <div className="flex justify-around">
             <ScoreRing label="Opportunity" score={company.ai_opportunity_score} />
             <ScoreRing label="Relationship" score={company.ai_relationship_score} />
-            <ScoreRing label="Recruitment" score={company.ai_recruitment_score} />
+            {company.ai_recruitment_score !== null && <ScoreRing label="Recruitment (specialist)" score={company.ai_recruitment_score} />}
           </div>
 
           {company.ai_summary && (

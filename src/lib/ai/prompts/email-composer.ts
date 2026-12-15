@@ -9,7 +9,7 @@ const EMAIL_TYPE_GUIDANCE: Record<EmailType, string> = {
   thank_you: "A thank-you after a call, meeting, or referral — specific, brief, warm, no sales pitch.",
   cold_outreach: "First contact with no prior relationship — lead with relevance to their business, not a generic pitch.",
   relationship_follow_up: "Check in on an existing relationship with no urgent ask — genuine, low-pressure, references history.",
-  recruiting: "Discuss recruitment/staffing support for their operation — focused on their hiring pain points specifically.",
+  recruiting: "Specialist template: only discuss recruitment/staffing support if the seller actually provides it and the prospect has relevant needs; otherwise draft a discovery-focused email without asserting an offering.",
   proposal_follow_up: "Follow up on a sent proposal — check status, offer to answer questions, gentle urgency.",
   re_engagement: "Re-engage a contact who's gone quiet — acknowledge the gap briefly, offer a low-friction way back in.",
   custom: "Follow the custom instructions provided exactly — they override the general guidance above.",

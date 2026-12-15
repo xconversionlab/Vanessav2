@@ -9,6 +9,8 @@ export type LeadImportInsert = Database["public"]["Tables"]["lead_imports"]["Ins
 export interface ImportColumnMapping {
   name: string | null;
   company_type: string | null;
+  industry: string | null;
+  country: string | null;
   dot_number: string | null;
   mc_number: string | null;
   fleet_size: string | null;
@@ -28,21 +30,23 @@ export interface ImportColumnMapping {
 
 export const IMPORTABLE_FIELDS: { key: keyof ImportColumnMapping; label: string; required: boolean }[] = [
   { key: "name", label: "Company name", required: true },
-  { key: "company_type", label: "Company type", required: false },
-  { key: "dot_number", label: "DOT number", required: false },
-  { key: "mc_number", label: "MC number", required: false },
-  { key: "fleet_size", label: "Fleet size", required: false },
+  { key: "company_type", label: "Business category", required: false },
+  { key: "industry", label: "Industry / sector", required: false },
+  { key: "country", label: "Country", required: false },
+  { key: "dot_number", label: "DOT number (specialist)", required: false },
+  { key: "mc_number", label: "MC number (specialist)", required: false },
+  { key: "fleet_size", label: "Fleet size (specialist)", required: false },
   { key: "phone", label: "Phone", required: false },
   { key: "email", label: "Email", required: false },
   { key: "website", label: "Website", required: false },
   { key: "address_line1", label: "Address", required: false },
   { key: "city", label: "City", required: false },
   { key: "state", label: "State", required: false },
-  { key: "zip", label: "ZIP", required: false },
+  { key: "zip", label: "Postal / ZIP code", required: false },
   { key: "owner_name", label: "Owner name", required: false },
-  { key: "currently_hiring", label: "Currently hiring (yes/no)", required: false },
-  { key: "has_internal_recruiter", label: "Has internal recruiter (yes/no)", required: false },
-  { key: "outsources_recruiting", label: "Outsources recruiting (yes/no)", required: false },
+  { key: "currently_hiring", label: "Currently hiring (yes/no) (specialist)", required: false },
+  { key: "has_internal_recruiter", label: "Has internal recruiter (yes/no) (specialist)", required: false },
+  { key: "outsources_recruiting", label: "Outsources recruiting (yes/no) (specialist)", required: false },
   { key: "notes", label: "Notes", required: false },
 ];
 

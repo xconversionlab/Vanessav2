@@ -21,7 +21,7 @@ export const leadResearchResultSchema = z.object({
     )
     .default([]),
   hiring_signals: z.array(z.string()).default([]),
-  recruitment_likelihood: z.number().int().min(0).max(100),
+  recruitment_likelihood: z.number().int().min(0).max(100).nullable(),
   opportunity_score: z.number().int().min(0).max(100),
   suggested_opener: z.string(),
   likely_objections: z.array(z.string()).default([]),

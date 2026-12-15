@@ -28,7 +28,10 @@ export function CompanyForm({ company }: { company?: Company }) {
     const input = {
       name: formData.get("name"),
       company_type: formData.get("company_type"),
+      industry: formData.get("industry"),
+      country: String(formData.get("country") ?? "").trim() || undefined,
       dot_number: formData.get("dot_number"),
+      mc_number: formData.get("mc_number"),
       fleet_size: formData.get("fleet_size"),
       phone: formData.get("phone"),
       email: formData.get("email"),
@@ -78,13 +81,13 @@ export function CompanyForm({ company }: { company?: Company }) {
             name="name"
             required
             defaultValue={company?.name ?? ""}
-            placeholder="Acme DSP Logistics"
+            placeholder="Acme & Co."
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company_type">Type</Label>
+            <Label htmlFor="company_type">Business category</Label>
             <select
               id="company_type"
               name="company_type"
@@ -100,26 +103,9 @@ export function CompanyForm({ company }: { company?: Company }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="dot_number">DOT number</Label>
-            <Input
-              id="dot_number"
-              name="dot_number"
-              defaultValue={company?.dot_number ?? ""}
-              placeholder="1234567"
-            />
+            <Label htmlFor="industry">Industry / sector</Label>
+            <Input id="industry" name="industry" defaultValue={company?.industry ?? ""} placeholder="e.g. Architecture, consumer goods" maxLength={150} />
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="fleet_size">Fleet size</Label>
-            <Input
-              id="fleet_size"
-              name="fleet_size"
-              type="number"
-              min={0}
-              defaultValue={company?.fleet_size ?? ""}
-            />
-          </div>
-
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="owner_name">Owner name</Label>
             <Input
@@ -165,11 +151,12 @@ export function CompanyForm({ company }: { company?: Company }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="zip">ZIP</Label>
+            <Label htmlFor="zip">Postal / ZIP code</Label>
             <Input id="zip" name="zip" defaultValue={company?.zip ?? ""} />
           </div>
         </div>
 
+        <div className="flex flex-col gap-1.5"><Label htmlFor="country">Country</Label><Input id="country" name="country" defaultValue={company?.country ?? ""} placeholder="Country or region" /></div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="address_line1">Address</Label>
           <Input
@@ -180,11 +167,31 @@ export function CompanyForm({ company }: { company?: Company }) {
         </div>
       </section>
 
-      <section className="flex flex-col gap-4 border-t border-border pt-6">
-        <h2 className="text-sm font-semibold text-text-primary">
-          Recruitment status
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <details className="border-t border-border pt-6" open={Boolean(company?.dot_number || company?.mc_number || company?.fleet_size != null || company?.currently_hiring != null || company?.has_internal_recruiter != null)}>
+        <summary className="cursor-pointer text-sm font-semibold text-text-primary">Specialist details (optional)</summary>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="dot_number">DOT number</Label>
+            <Input
+              id="dot_number"
+              name="dot_number"
+              defaultValue={company?.dot_number ?? ""}
+              placeholder="1234567"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="fleet_size">Fleet size</Label>
+            <Input
+              id="fleet_size"
+              name="fleet_size"
+              type="number"
+              min={0}
+              defaultValue={company?.fleet_size ?? ""}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5"><Label htmlFor="mc_number">MC number</Label><Input id="mc_number" name="mc_number" defaultValue={company?.mc_number ?? ""} /></div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="has_internal_recruiter">Has internal recruiter</Label>
             <select
@@ -223,7 +230,7 @@ export function CompanyForm({ company }: { company?: Company }) {
             </select>
           </div>
         </div>
-      </section>
+      </details>
 
       <section className="flex flex-col gap-1.5 border-t border-border pt-6">
         <Label htmlFor="notes">Notes</Label>

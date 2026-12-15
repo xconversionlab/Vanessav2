@@ -186,7 +186,7 @@ export default async function Home() {
               Intelligence behind <span className="text-accent-primary">every sale.</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-text-secondary">
-              Your companies, people, conversations and follow-ups in one thoughtful workspace. Start
+              For businesses selling products, services, or both — manage your companies, people, conversations and follow-ups in one thoughtful workspace. Start
               on our Free plan in seconds with no credit card required.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">

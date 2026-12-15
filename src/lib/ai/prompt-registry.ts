@@ -47,10 +47,10 @@ export function getAllPrompts(): PromptRegistryEntry[] {
 
 registerPrompt({
   id: "lead-research",
-  version: "lead-research@1.0.0",
+  version: "lead-research@1.1.0",
   agent: "Lead Research Agent",
-  purpose: "Enrich a company record with fleet, ownership, hiring, and opportunity data",
-  expectedInputs: ["company name", "company_type", "dot_number", "existing company record"],
+  purpose: "Enrich a company record with business context, decision makers and opportunity data",
+  expectedInputs: ["company name", "company_type", "industry", "existing company record"],
   expectedOutputs: ["LeadResearchResult"],
   temperature: 0.2,
   maxTokens: 4096,
@@ -59,7 +59,7 @@ registerPrompt({
 
 registerPrompt({
   id: "pre-call-brief",
-  version: "pre-call-brief@1.0.0",
+  version: "pre-call-brief@1.1.0",
   agent: "Pre-Call Brief Agent",
   purpose: "Generate a 10-second briefing before a call",
   expectedInputs: ["company record", "contacts", "last 10 interactions", "action items", "promises"],
@@ -71,7 +71,7 @@ registerPrompt({
 
 registerPrompt({
   id: "call-processing",
-  version: "call-processing@1.0.0",
+  version: "call-processing@1.1.0",
   agent: "Call Processing Agent",
   purpose: "Extract structured CRM intelligence from a QUO transcript",
   expectedInputs: ["transcript", "summary", "company record", "contact record", "last 5 interactions"],
@@ -83,7 +83,7 @@ registerPrompt({
 
 registerPrompt({
   id: "email-generation",
-  version: "email-generation@1.0.0",
+  version: "email-generation@1.1.0",
   agent: "Email Agent",
   purpose: "Generate follow-up email variants from an interaction or cold outreach",
   expectedInputs: ["interaction record", "company record", "contact record", "last 5 interactions"],
@@ -95,7 +95,7 @@ registerPrompt({
 
 registerPrompt({
   id: "coaching",
-  version: "coaching@1.0.0",
+  version: "coaching@1.1.0",
   agent: "Sales Coach Agent",
   purpose: "Score a call across 9 dimensions and provide specific coaching",
   expectedInputs: ["transcript", "summary", "outcome", "last 5 coaching_summaries"],
@@ -107,7 +107,7 @@ registerPrompt({
 
 registerPrompt({
   id: "pattern-intelligence",
-  version: "pattern-intelligence@1.0.0",
+  version: "pattern-intelligence@1.1.0",
   agent: "Pattern Intelligence Agent",
   purpose: "Identify winning patterns across successful calls",
   expectedInputs: ["successful interactions batch", "transcripts", "coaching scores"],
@@ -119,7 +119,7 @@ registerPrompt({
 
 registerPrompt({
   id: "daily-brief",
-  version: "daily-brief@1.0.0",
+  version: "daily-brief@1.1.0",
   agent: "Sales Manager Agent",
   purpose: "Generate the morning brief with priorities, follow-ups, and recommendations",
   expectedInputs: ["companies with pending follow-ups", "overdue items", "recent interactions", "stats"],
@@ -131,7 +131,7 @@ registerPrompt({
 
 registerPrompt({
   id: "entity-resolution",
-  version: "entity-resolution@1.0.0",
+  version: "entity-resolution@1.1.0",
   agent: "Entity Resolution (Universal Processing Contract Stage 0, Master Spec Section 18.1 signal 5)",
   purpose:
     "Disambiguate a company/contact mentioned by name or nickname in free text, only when deterministic signals (phone, DOT, exact/fuzzy name, email domain) found no high-confidence match — a disambiguator over a pre-filtered candidate list, never a full-database semantic search",
@@ -144,7 +144,7 @@ registerPrompt({
 
 registerPrompt({
   id: "email-composer",
-  version: "email-composer@1.0.0",
+  version: "email-composer@1.1.0",
   agent: "Email Composer Agent (Module 8 — standalone composer, distinct from email-generation's post-call 6-variant set)",
   purpose: "Generate ONE email of a specified type (introduction, follow-up, meeting request, thank-you, cold outreach, relationship follow-up, recruiting, proposal follow-up, re-engagement, or custom) on demand, not tied to a just-processed call",
   expectedInputs: ["email type", "optional custom instructions", "company context", "contact context", "recent interactions", "owner name"],

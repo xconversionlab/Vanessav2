@@ -11,14 +11,16 @@ import {
 } from "@/lib/billing/entitlements";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
 import type { Database } from "@/types/database";
+import { COMPANY_TYPE_VALUES } from "@/types/company";
 
 const onboardingSchema = z.object({
   workspaceName: z.string().trim().min(1, "Workspace name is required").max(120),
+  salesContext: z.string().trim().max(2000).optional(),
   role: z.string().trim().max(80).optional(),
   teamSize: z.string().trim().max(40).optional(),
   firstCompanyName: z.string().trim().max(255).optional(),
   firstCompanyType: z
-    .enum(["amazon_dsp", "amazon_freight", "fedex_linehaul", "fedex_pickup_delivery", "other"])
+    .enum(COMPANY_TYPE_VALUES)
     .optional(),
 });
 
@@ -48,6 +50,7 @@ export async function completeOnboarding(
     .from("workspaces")
     .update({
       name: parsed.data.workspaceName,
+      ...(parsed.data.salesContext !== undefined ? { sales_context: parsed.data.salesContext || null } : {}),
       onboarding_role: parsed.data.role || null,
       onboarding_team_size: parsed.data.teamSize || null,
       onboarding_completed: true,

@@ -13,7 +13,7 @@ export interface ScoreInputs {
   daysSinceLastInteraction: number | null;
   outstandingPromiseCount: number;
   outstandingFollowUpCount: number;
-  recentHiringSignalCount: number; // buying signals mentioning hiring/growth in the last 90 days
+  recentBuyingSignalCount: number; // evidenced buying signals in the last 90 days
 }
 
 export interface ScoredMetric {
@@ -22,14 +22,13 @@ export interface ScoredMetric {
   explanation: string;
 }
 
-/** Shared hiring-signal detection — used by both
+/** Shared buying-signal detection — used by both
  * getLeadIntelligenceDashboard and the lead detail page, so this
  * pattern-match logic exists in exactly one place, not two. */
-export function countHiringSignals(interactions: { ai_buying_signals: unknown }[]): number {
+export function countBuyingSignals(interactions: { ai_buying_signals: unknown }[]): number {
   return interactions.reduce((count, i) => {
-    const signals = (i.ai_buying_signals as string[]) ?? [];
-    const hasHiringSignal = signals.some((s) => /hir(e|ing)|growth|expand|fleet/i.test(s));
-    return hasHiringSignal ? count + 1 : count;
+    const signals = Array.isArray(i.ai_buying_signals) ? i.ai_buying_signals : [];
+    return signals.some((s) => typeof s === "string" && s.trim().length > 0) ? count + 1 : count;
   }, 0);
 }
 
@@ -104,11 +103,11 @@ export function computeUrgency(inputs: ScoreInputs): ScoredMetric {
 /**
  * Priority: the actionable "work this one next" signal — combines Lead
  * Score (is it worth pursuing) with Urgency (does it need attention
- * now) and a boost for fresh hiring signals (a real-world trigger event
+ * now) and a boost for fresh buying signals (a real-world trigger event
  * worth acting on quickly).
  */
 export function computePriority(leadScore: ScoredMetric, urgency: ScoredMetric, inputs: ScoreInputs): ScoredMetric {
-  const signalBoost = Math.min(20, inputs.recentHiringSignalCount * 10);
+  const signalBoost = Math.min(20, inputs.recentBuyingSignalCount * 10);
   const score = Math.min(100, Math.round(leadScore.score * 0.5 + urgency.score * 0.3 + signalBoost));
 
   const parts = [
@@ -116,7 +115,7 @@ export function computePriority(leadScore: ScoredMetric, urgency: ScoredMetric, 
     `urgency ${urgency.score} (30%)`,
   ];
   if (signalBoost > 0) {
-    parts.push(`${inputs.recentHiringSignalCount} recent hiring signal(s) (+${signalBoost})`);
+    parts.push(`${inputs.recentBuyingSignalCount} recent buying signal(s) (+${signalBoost})`);
   }
 
   return {

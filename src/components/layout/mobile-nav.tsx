@@ -34,7 +34,8 @@ const MORE = [
   { href: "/relationships", label: "Relationships", icon: Brain },
   { href: "/emails", label: "Emails", icon: Mail },
   { href: "/coaching", label: "Coaching", icon: GraduationCap },
-  { href: "/settings/billing", label: "Plan & Usage", icon: CreditCard },
+  { href: "/settings/business", label: "Business Profile", icon: Building2 },
+      { href: "/settings/billing", label: "Plan & Usage", icon: CreditCard },
   { href: "/settings/team", label: "Team", icon: UsersRound },
 ] as const;
 

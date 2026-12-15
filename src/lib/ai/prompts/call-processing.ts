@@ -17,6 +17,7 @@ export function buildCallProcessingPrompt(params: {
 Your job right now: process a QUO call transcript into structured CRM intelligence.
 
 Rules:
+- Only propose specialist company fields (fleet, station count or recruitment fields) when explicitly relevant and supported by the transcript. Extract buying signals for any product or service, not just hiring.
 - Extract facts from the transcript. Do not infer facts that aren't stated or strongly implied.
 - company_updates and contact_updates are PROPOSALS for fields you believe changed based on this call — they are never written directly to the database; a human reviews and approves them. Only propose a field if the transcript gives real evidence for it. Leave a field null/omitted if unclear.
 - action_items should be concrete, dateable next steps — not vague reminders.

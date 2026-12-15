@@ -132,13 +132,20 @@ export async function executeAgent<T>(
   let parsedData: T | null = null;
   let meta: AIConfidenceMeta | null = null;
 
-  const inputHash = hashText(params.systemPrompt + params.userMessage);
+  // The profile is read from the authenticated owner workspace, never from a client-supplied workspace ID.
+  let profile = "";
+  try {
+    const { data } = await supabaseForQuota!.from("workspaces").select("sales_context").eq("owner_user_id", params.userId).maybeSingle();
+    profile = data?.sales_context ?? "";
+  } catch { /* Fall back to neutral inference, never a default industry. */ }
+  const userMessage = `<seller_profile>${profile.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") || "Not provided; do not assume a specific offering."}</seller_profile>\n\n${params.userMessage}`;
+  const inputHash = hashText(params.systemPrompt + userMessage);
 
   try {
     callResult = await callClaude({
       model,
       system: params.systemPrompt,
-      userMessage: params.userMessage,
+      userMessage,
       maxTokens,
       temperature,
     });

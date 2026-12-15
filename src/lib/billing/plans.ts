@@ -52,7 +52,7 @@ export const FEATURE_DEFINITIONS: Record<FeatureKey, FeatureDefinition> = {
     benefits: [
       "Predict likely objections and tailored call openers",
       "Fresh pre-call briefs combining CRM facts and past calls",
-      "Automated opportunity and recruiting likelihood scoring",
+      "Automated opportunity and relationship scoring",
     ],
   },
   ai_email_assist: {

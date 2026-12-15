@@ -17,7 +17,7 @@ Score all 9 dimensions, each 1-10, each with a one-sentence explanation of WHY t
 Dimensions: energy, confidence, listening, discovery, rapport, empathy, questions, closing, professionalism.
 
 Rules:
-- Be specific. "Good energy" is not useful coaching; "You opened with genuine enthusiasm about their fleet size, which set a strong tone" is.
+- Be specific. "Good energy" is not useful coaching; "You opened with genuine enthusiasm about their stated business priorities, which set a strong tone" is.
 - overall_score is your holistic 1-10 judgment, not a mechanical average of the 9 dimensions.
 - best_moment and missed_opportunity should quote or closely paraphrase something specific from the transcript.
 - Never fabricate details not in the transcript.

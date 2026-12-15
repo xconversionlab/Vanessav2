@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COMPANY_TYPE_VALUES, COMPANY_TYPE_LABELS } from "@/types/company";
 
 /**
  * Validation for the import wizard. Two distinct schemas:
@@ -10,6 +11,8 @@ import { z } from "zod";
 export const columnMappingSchema = z.object({
   name: z.string().min(1, "Map a column to Company name"),
   company_type: z.string().nullable().optional(),
+  industry: z.string().nullable().optional(),
+  country: z.string().nullable().optional(),
   dot_number: z.string().nullable().optional(),
   mc_number: z.string().nullable().optional(),
   fleet_size: z.string().nullable().optional(),
@@ -27,10 +30,6 @@ export const columnMappingSchema = z.object({
   notes: z.string().nullable().optional(),
 });
 
-const COMPANY_TYPE_VALUES = [
-  "amazon_dsp", "amazon_freight", "fedex_linehaul", "fedex_pickup_delivery", "other",
-] as const;
-
 function parseYesNo(value: string | undefined): boolean | null {
   if (!value) return null;
   const normalized = value.trim().toLowerCase();
@@ -42,6 +41,8 @@ function parseYesNo(value: string | undefined): boolean | null {
 function normalizeCompanyType(value: string | undefined): (typeof COMPANY_TYPE_VALUES)[number] {
   if (!value) return "other";
   const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const labelMatch = COMPANY_TYPE_VALUES.find((type) => COMPANY_TYPE_LABELS[type].toLowerCase() === value.trim().toLowerCase());
+  if (labelMatch) return labelMatch;
   return (COMPANY_TYPE_VALUES as readonly string[]).includes(normalized)
     ? (normalized as (typeof COMPANY_TYPE_VALUES)[number])
     : "other";
@@ -69,6 +70,8 @@ function parseFleetSizeCell(raw: string | undefined): unknown {
 export const importRowSchema = z.object({
   name: z.string().trim().min(1, "Company name is required"),
   company_type: z.enum(COMPANY_TYPE_VALUES).default("other"),
+  industry: z.string().trim().max(150).nullable().optional(),
+  country: z.string().trim().max(100).optional(),
   dot_number: z.string().trim().max(20).nullable(),
   mc_number: z.string().trim().max(20).nullable(),
   fleet_size: z.number().int().min(0).nullable(),
@@ -111,6 +114,8 @@ export function applyMapping(
   return {
     name: get(mapping.name) ?? "",
     company_type: normalizeCompanyType(get(mapping.company_type)),
+    industry: get(mapping.industry) ?? (normalizeCompanyType(get(mapping.company_type)) === "other" ? get(mapping.company_type) ?? null : null),
+    country: get(mapping.country),
     dot_number: get(mapping.dot_number) ?? null,
     mc_number: get(mapping.mc_number) ?? null,
     fleet_size: fleetSize,

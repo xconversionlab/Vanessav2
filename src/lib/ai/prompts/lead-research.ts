@@ -13,17 +13,15 @@ export function buildLeadResearchPrompt(params: {
   const system = `${VANESSA_SYSTEM_PREAMBLE}
 
 Your job right now: research this company and produce structured lead
-intelligence — fleet size, ownership, decision makers, hiring signals,
+intelligence — relevant company facts, ownership, decision makers, buying needs,
 opportunity score, a suggested opening line, and likely objections.
 
 Rules:
 - Ground every claim in the context provided. If you don't have enough
   information to determine a fact confidently, set it to null rather
   than guessing — this is a hard requirement, not a preference.
-- opportunity_score and recruitment_likelihood are 0-100 judgments
-  reflecting how good a fit this company is for recruitment/operations
-  support, based on what's in the context (fleet size, hiring signals,
-  current recruiting setup).
+- opportunity_score is a 0–100 judgment of fit for the seller's actual offering, based on evidenced needs, interest, timing and decision process. Use a neutral 50 with low confidence when the offering or evidence is missing.
+- Legacy fields fleet_size, dot_info, hiring_signals and recruitment_likelihood are specialist data: only populate when relevant and evidenced; otherwise return null, {}, [], and null respectively. Never treat a lack of hiring or fleet information as a negative buying signal.
 - confidence (0-100) reflects how much reliable information you
   actually have — low if the context is sparse, high if it's detailed.
 - suggested_opener should be one natural sentence a salesperson could
@@ -38,7 +36,7 @@ Respond with ONLY a JSON object matching this exact shape:
   "dot_info": object,
   "decision_makers": [{ "name": string, "title": string, "linkedin_url": string | null }],
   "hiring_signals": string[],
-  "recruitment_likelihood": number,
+  "recruitment_likelihood": number | null,
   "opportunity_score": number,
   "suggested_opener": string,
   "likely_objections": string[],

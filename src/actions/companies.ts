@@ -57,7 +57,7 @@ export async function getCompanies(
     // universal_search() replaces this with a parameterized RPC.
     const safe = search.replace(/[.,()]/g, "");
     query = query.or(
-      `name.ilike.%${safe}%,city.ilike.%${safe}%,owner_name.ilike.%${safe}%`
+      `name.ilike.%${safe}%,city.ilike.%${safe}%,owner_name.ilike.%${safe}%,industry.ilike.%${safe}%`
     );
   }
 

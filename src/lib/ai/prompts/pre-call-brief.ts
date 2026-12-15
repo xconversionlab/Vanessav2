@@ -24,6 +24,7 @@ Rules:
   facts, interaction history, and relationship memory (outstanding
   promises, follow-ups, recent fact changes). Never invent a detail not
   implied by the context.
+- Summarize only evidenced facts about the prospect's business and buying context; do not present speculation as fact. Only include legacy hiring_status and fleet_info when relevant and evidenced; otherwise use an empty string for each.
 - things_not_to_mention should flag anything that would be awkward or
   wrong to bring up (e.g. a promise that was already broken, an
   objection that was never actually resolved) — grounded in the
@@ -42,6 +43,8 @@ Respond with ONLY a JSON object matching this exact shape:
   "company_name": string,
   "contact_name": string | null,
   "timeline_summary": string,
+  "business_context": string,
+  "buying_context": string,
   "hiring_status": string,
   "fleet_info": string,
   "pain_points": string[],

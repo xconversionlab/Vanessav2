@@ -62,6 +62,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Account & Plan",
     items: [
+      { href: "/settings/business", label: "Business Profile", icon: Building2 },
       { href: "/settings/billing", label: "Plan & Usage", icon: CreditCard },
       {
         href: "/settings/team",

@@ -19,7 +19,7 @@ const STAGE_TONE: Record<string, string> = {
 };
 
 export function CompanyCard({ company }: { company: Company }) {
-  const location = [company.city, company.state].filter(Boolean).join(", ");
+  const location = [company.city, company.state, company.country].filter(Boolean).join(", ");
 
   return (
     <Link
@@ -34,7 +34,7 @@ export function CompanyCard({ company }: { company: Company }) {
           <div>
             <h3 className="font-medium text-text-primary">{company.name}</h3>
             <p className="text-sm text-text-secondary">
-              {COMPANY_TYPE_LABELS[company.company_type]}
+              {company.industry || COMPANY_TYPE_LABELS[company.company_type]}
             </p>
           </div>
         </div>

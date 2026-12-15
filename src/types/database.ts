@@ -338,6 +338,7 @@ export interface Database {
           fts: unknown | null
           ai_confidence_meta: Json | null
           lead_import_id: string | null
+          industry: string | null
         }
         Insert: {
           id?: string
@@ -390,6 +391,7 @@ export interface Database {
           fts?: unknown | null
           ai_confidence_meta?: Json | null
           lead_import_id?: string | null
+          industry?: string | null
         }
         Update: {
           id?: string
@@ -442,6 +444,7 @@ export interface Database {
           fts?: unknown | null
           ai_confidence_meta?: Json | null
           lead_import_id?: string | null
+          industry?: string | null
         }
         Relationships: []
       },
@@ -1625,6 +1628,7 @@ export interface Database {
           onboarding_team_size: string | null
           created_at: string
           updated_at: string
+          sales_context: string | null
         }
         Insert: {
           id?: string
@@ -1635,6 +1639,7 @@ export interface Database {
           onboarding_team_size?: string | null
           created_at?: string
           updated_at?: string
+          sales_context?: string | null
         }
         Update: {
           id?: string
@@ -1645,6 +1650,7 @@ export interface Database {
           onboarding_team_size?: string | null
           created_at?: string
           updated_at?: string
+          sales_context?: string | null
         }
         Relationships: []
       }
@@ -1731,7 +1737,7 @@ export interface Database {
       action_status: "pending" | "completed" | "overdue" | "cancelled"
       channel: "call" | "email" | "linkedin" | "sms" | "meeting" | "proposal" | "note"
       coaching_dimension: "energy" | "confidence" | "listening" | "discovery" | "rapport" | "empathy" | "questions" | "closing" | "professionalism"
-      company_type: "amazon_dsp" | "amazon_freight" | "fedex_linehaul" | "fedex_pickup_delivery" | "other"
+      company_type: "amazon_dsp" | "amazon_freight" | "fedex_linehaul" | "fedex_pickup_delivery" | "other" | "services" | "products" | "products_and_services" | "software_saas" | "retail_ecommerce" | "manufacturing" | "wholesale_distribution" | "professional_services" | "financial_services" | "healthcare" | "education" | "real_estate" | "hospitality" | "logistics" | "nonprofit" | "public_sector"
       data_source: "manual" | "import" | "quo_transcript" | "ai_research" | "ai_inference" | "n8n_automation" | "api"
       interaction_outcome: "connected" | "voicemail" | "no_answer" | "gatekeeper" | "callback_scheduled" | "meeting_scheduled" | "interested" | "not_interested" | "wrong_number" | "do_not_call" | "already_outsourcing" | "has_internal_recruiter" | "other"
       lead_stage: "raw" | "researched" | "contacted" | "engaged" | "qualified" | "proposal_sent" | "negotiating" | "won" | "lost" | "churned" | "inactive"

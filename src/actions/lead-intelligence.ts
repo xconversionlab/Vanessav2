@@ -12,7 +12,7 @@ import { leadResearchResultSchema } from "@/lib/ai/schemas/lead-research";
 import { preCallBriefResultSchema } from "@/lib/ai/schemas/pre-call-brief";
 import { buildCompanyContext, buildContactContext, buildInteractionsContext } from "@/lib/ai/context-builder";
 import { getRelationshipDashboard } from "@/actions/memory";
-import { computeLeadScore, computeUrgency, computePriority, countHiringSignals, type ScoreInputs } from "@/lib/lead-intelligence/scoring";
+import { computeLeadScore, computeUrgency, computePriority, countBuyingSignals, type ScoreInputs } from "@/lib/lead-intelligence/scoring";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
 import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
 import type { Company } from "@/types/company";
@@ -115,7 +115,7 @@ async function computeScoresForCompanies(
       daysSinceLastInteraction,
       outstandingPromiseCount: promiseCountByCompany.get(company.id) ?? 0,
       outstandingFollowUpCount: followUpCountByCompany.get(company.id) ?? 0,
-      recentHiringSignalCount: countHiringSignals(signalsByCompany.get(company.id) ?? []),
+      recentBuyingSignalCount: countBuyingSignals(signalsByCompany.get(company.id) ?? []),
     };
 
     const leadScore = computeLeadScore(inputs);
@@ -236,7 +236,12 @@ export async function researchCompany(
   // entirely if research is fresh enough, unless the caller explicitly
   // asks to force a refresh. Avoids redundant API calls/cost for a
   // company researched a day ago.
-  if (!forceRefresh && company.ai_last_researched_at) {
+  // Cache only industry-neutral research generated for the current seller profile.
+  const { data: workspace } = await supabase.from("workspaces").select("sales_context").eq("owner_user_id", user.id).maybeSingle();
+  const { createHash } = await import("node:crypto");
+  const profileHash = createHash("sha256").update(workspace?.sales_context ?? "").digest("hex");
+  const priorResearch = company.ai_research_data as { research_summary?: string; profile_hash?: string; industry_neutral?: boolean } | null;
+  if (!forceRefresh && company.ai_last_researched_at && priorResearch?.industry_neutral && priorResearch.profile_hash === profileHash) {
     const ageMs = Date.now() - new Date(company.ai_last_researched_at).getTime();
     const ageDays = ageMs / 86_400_000;
     if (ageDays < RESEARCH_STALENESS_DAYS && company.ai_research_data) {
@@ -250,7 +255,7 @@ export async function researchCompany(
     }
   }
 
-  const existingSummary = (company.ai_research_data as { research_summary?: string } | null)?.research_summary ?? null;
+  const existingSummary = priorResearch?.industry_neutral && priorResearch.profile_hash === profileHash ? priorResearch.research_summary ?? null : null;
 
   const prompt = buildLeadResearchPrompt({
     companyContext: buildCompanyContext(company),
@@ -285,7 +290,7 @@ export async function researchCompany(
   await supabase
     .from("companies")
     .update({
-      ai_research_data: JSON.parse(JSON.stringify(research)),
+      ai_research_data: JSON.parse(JSON.stringify({ ...research, industry_neutral: true, profile_hash: profileHash })),
       ai_last_researched_at: new Date().toISOString(),
       ai_opportunity_score: research.opportunity_score,
       ai_recruitment_score: research.recruitment_likelihood,

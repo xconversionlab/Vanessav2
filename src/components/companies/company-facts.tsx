@@ -1,4 +1,4 @@
-import { MapPin, Phone, Mail, Globe, Truck, User } from "lucide-react";
+import { MapPin, Phone, Mail, Globe, Truck, Building2, User } from "lucide-react";
 import type { Company } from "@/types/company";
 import { COMPANY_TYPE_LABELS } from "@/types/company";
 
@@ -31,7 +31,7 @@ function Fact({
  * individual pills aren't repeated per field).
  */
 export function CompanyFacts({ company }: { company: Company }) {
-  const location = [company.address_line1, company.city, company.state, company.zip]
+  const location = [company.address_line1, company.city, company.state, company.zip, company.country]
     .filter(Boolean)
     .join(", ");
 
@@ -59,7 +59,8 @@ export function CompanyFacts({ company }: { company: Company }) {
       </div>
 
       <div className="flex flex-col gap-4">
-        <Fact icon={Truck} label="Type" value={COMPANY_TYPE_LABELS[company.company_type]} />
+        <Fact icon={Building2} label="Business category" value={COMPANY_TYPE_LABELS[company.company_type]} />
+        <Fact icon={Building2} label="Industry" value={company.industry} />
         <Fact icon={User} label="Owner" value={company.owner_name} />
         <Fact icon={MapPin} label="Location" value={location || null} />
         <Fact icon={Phone} label="Phone" value={company.phone} />

@@ -14,7 +14,7 @@ import {
   computeLeadScore,
   computeUrgency,
   computePriority,
-  countHiringSignals,
+  countBuyingSignals,
 } from "@/lib/lead-intelligence/scoring";
 import type { ScoreInputs } from "@/lib/lead-intelligence/scoring";
 
@@ -104,7 +104,7 @@ export default async function LeadDetailPage({
   ]);
 
   const canLeadResearch = hasFeature(entitlements, "ai_lead_research");
-  const recentHiringSignalCount = countHiringSignals(recentInteractions ?? []);
+  const recentBuyingSignalCount = countBuyingSignals(recentInteractions ?? []);
 
   const daysSinceLastInteraction = lastInteraction?.occurred_at
     ? Math.floor((Date.now() - new Date(lastInteraction.occurred_at).getTime()) / 86_400_000)
@@ -116,7 +116,7 @@ export default async function LeadDetailPage({
     daysSinceLastInteraction,
     outstandingPromiseCount: outstandingPromiseCount ?? 0,
     outstandingFollowUpCount: outstandingFollowUpCount ?? 0,
-    recentHiringSignalCount,
+    recentBuyingSignalCount,
   };
   const leadScore = computeLeadScore(inputs);
   const urgency = computeUrgency(inputs);

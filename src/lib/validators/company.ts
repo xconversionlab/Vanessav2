@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COMPANY_TYPE_VALUES } from "@/types/company";
 
 /**
  * Company validators (Development-Guide.md naming: <domain><Verb>Schema).
@@ -14,14 +15,10 @@ const emptyToNull = (val: unknown) =>
 export const companyCreateSchema = z.object({
   name: z.string().trim().min(1, "Company name is required").max(255),
   company_type: z
-    .enum([
-      "amazon_dsp",
-      "amazon_freight",
-      "fedex_linehaul",
-      "fedex_pickup_delivery",
-      "other",
-    ])
+    .enum(COMPANY_TYPE_VALUES)
     .default("other"),
+  industry: z.preprocess(emptyToNull, z.string().trim().max(150).nullable().optional()),
+  country: z.string().trim().min(1).max(100).optional(),
   dot_number: z.preprocess(emptyToNull, z.string().max(20).nullable().optional()),
   mc_number: z.preprocess(emptyToNull, z.string().max(20).nullable().optional()),
   fleet_size: z.preprocess(
@@ -73,7 +70,7 @@ export const companyUpdateSchema = companyCreateSchema.partial().extend({
 export const companyFiltersSchema = z.object({
   search: z.string().trim().max(200).optional(),
   companyType: z
-    .enum(["amazon_dsp", "amazon_freight", "fedex_linehaul", "fedex_pickup_delivery", "other"])
+    .enum(COMPANY_TYPE_VALUES)
     .optional(),
   leadStage: z
     .enum([

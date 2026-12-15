@@ -7,6 +7,7 @@ import { completeOnboarding, skipOnboarding } from "@/actions/onboarding";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { COMPANY_TYPE_LABELS, COMPANY_TYPE_VALUES, type CompanyType } from "@/types/company";
 import { FormError } from "@/components/ui/form-error";
 
 interface OnboardingWizardProps {
@@ -30,9 +31,8 @@ export function OnboardingWizard({
   const [role, setRole] = useState("Founder / Solo Seller");
   const [teamSize, setTeamSize] = useState("Just me (1 seat)");
   const [firstCompanyName, setFirstCompanyName] = useState("");
-  const [firstCompanyType, setFirstCompanyType] = useState<
-    "amazon_dsp" | "amazon_freight" | "fedex_linehaul" | "fedex_pickup_delivery" | "other"
-  >("other");
+  const [firstCompanyType, setFirstCompanyType] = useState<CompanyType>("other");
+  const [salesContext, setSalesContext] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   function handleSubmit(e: React.FormEvent) {
@@ -41,6 +41,7 @@ export function OnboardingWizard({
     startTransition(async () => {
       const res = await completeOnboarding({
         workspaceName,
+        salesContext,
         role,
         teamSize,
         firstCompanyName: firstCompanyName.trim() || undefined,
@@ -131,6 +132,8 @@ export function OnboardingWizard({
                 <option value="Sales Manager">Sales Manager</option>
                 <option value="Business Development">Business Development</option>
                 <option value="Recruiting Sales">Recruiting Sales</option>
+                <option value="Customer Success">Customer Success</option>
+                <option value="Other">Other</option>
               </select>
             </div>
             <div>
@@ -149,6 +152,11 @@ export function OnboardingWizard({
             </div>
           </div>
 
+          <div>
+            <Label htmlFor="salesContext">What do you sell? (optional)</Label>
+            <textarea id="salesContext" value={salesContext} onChange={(e) => setSalesContext(e.target.value)} maxLength={2000} rows={3} className="mt-1.5 w-full rounded-lg border border-border bg-surface p-3 text-sm" placeholder="Your products or services, ideal customers, and value proposition" />
+            <p className="mt-1 text-xs text-text-secondary">Vanessa uses this to tailor AI recommendations. You can change it in Business Profile.</p>
+          </div>
           <div className="rounded-2xl border border-border bg-background/60 p-4">
             <p className="text-sm font-semibold text-text-primary">
               Add your first prospect company (optional)
@@ -162,7 +170,7 @@ export function OnboardingWizard({
                 value={firstCompanyName}
                 onChange={(e) => setFirstCompanyName(e.target.value)}
                 maxLength={255}
-                placeholder="e.g. Harbor Logistics LLC"
+                placeholder="e.g. Harbor & Co."
               />
               <select
                 aria-label="Company category"
@@ -172,11 +180,7 @@ export function OnboardingWizard({
                 }
                 className="h-10 rounded-[6px] border border-border bg-surface px-3 text-sm text-text-primary"
               >
-                <option value="other">General / Other</option>
-                <option value="amazon_dsp">Amazon DSP</option>
-                <option value="amazon_freight">Amazon Freight</option>
-                <option value="fedex_linehaul">FedEx Linehaul</option>
-                <option value="fedex_pickup_delivery">FedEx P&amp;D</option>
+                {COMPANY_TYPE_VALUES.map((value) => <option key={value} value={value}>{COMPANY_TYPE_LABELS[value]}</option>)}
               </select>
             </div>
           </div>

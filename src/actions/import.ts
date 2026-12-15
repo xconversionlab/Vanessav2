@@ -248,6 +248,8 @@ export async function executeImport(
       user_id: user.id,
       name: row.name,
       company_type: row.company_type,
+      industry: row.industry,
+      ...(row.country ? { country: row.country } : {}),
       dot_number: row.dot_number,
       mc_number: row.mc_number,
       fleet_size: row.fleet_size,
