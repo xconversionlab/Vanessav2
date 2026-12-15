@@ -205,7 +205,7 @@ ALTER TABLE workspace_members FORCE ROW LEVEL SECURITY;
 CREATE SCHEMA IF NOT EXISTS vanessa_private;
 REVOKE ALL ON SCHEMA vanessa_private FROM PUBLIC;
 GRANT USAGE ON SCHEMA vanessa_private TO authenticated;
-CREATE FUNCTION vanessa_private.owns_workspace(p_workspace_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $ SELECT EXISTS(SELECT 1 FROM public.workspaces WHERE id = p_workspace_id AND owner_user_id = auth.uid()) $;
+CREATE FUNCTION vanessa_private.owns_workspace(p_workspace_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$ SELECT EXISTS(SELECT 1 FROM public.workspaces WHERE id = p_workspace_id AND owner_user_id = auth.uid()) $$;
 REVOKE ALL ON FUNCTION vanessa_private.owns_workspace(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION vanessa_private.owns_workspace(uuid) TO authenticated;
 
