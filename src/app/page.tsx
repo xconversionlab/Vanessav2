@@ -191,17 +191,14 @@ export default async function Home() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={startHref} className={primary}>
-                {signup ? "Start Free" : "Sign in"}
+                {signup ? "Create Account" : "Sign in"}
                 <ArrowRight size={17} />
               </Link>
               {signup && (
-                <Link href="/signup" className={secondary}>
-                  Create Account
+                <Link href="/login" className={secondary}>
+                  Sign in
                 </Link>
               )}
-              <Link href="/login" className={secondary}>
-                Sign in
-              </Link>
             </div>
             <p className="mt-4 text-xs font-medium text-text-secondary">
               Free plan includes 50 companies, 100 contacts, sales pipeline, tasks &amp; 15 monthly AI
