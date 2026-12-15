@@ -13,33 +13,19 @@ import { callProcessingResultSchema } from "@/lib/ai/schemas/call-processing";
 import { emailGenerationResultSchema } from "@/lib/ai/schemas/email-generation";
 import { coachingResultSchema } from "@/lib/ai/schemas/coaching";
 import { calculateRelationshipScore } from "@/lib/ai/relationship-scoring";
+import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
+import { hasFeature } from "@/lib/billing/plans";
 import type { ProcessCallInput, ProcessCallResult, StageStatus } from "@/types/process";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-/**
- * The Universal Processor service. Implements all 8 stages of the
- * Universal Processing Contract (docs/Architecture.md Section 5). This
- * is the ONLY place `processCall`-shaped logic lives — the Server
- * Action (src/actions/process.ts) is a thin ActionResult wrapper around
- * this function, never a second implementation.
- *
- * Every future ingestion pipeline (documents, emails, meeting notes)
- * reuses this file's SHAPE (the 8 stages, in order) but is its own
- * service file — this one is call-transcript-specific by design (Stage
- * 1's validation, Stage 2's context, and the prompts it calls are all
- * transcript-shaped). A generic "ingest anything" abstraction is
- * explicitly NOT built here — Development-Guide.md's "add an
- * abstraction when a second concrete case exists, not before" — the
- * CONTRACT is the reusable part; a shared code abstraction is a Phase 2
- * concern once a second ingestion type actually exists.
- */
 export async function processCallPipeline(
   supabase: SupabaseClient,
   userId: string,
   input: ProcessCallInput
 ): Promise<ProcessCallResult> {
   const stages: StageStatus[] = [];
+  const entitlements = await getWorkspaceEntitlements(supabase, userId);
 
   // ── Stage 1: Validate Input (ownership) ──────────────────────────
   const { data: company, error: companyError } = await supabase
@@ -301,41 +287,58 @@ export async function processCallPipeline(
   stages.push({ stage: "relationship", status: "success", message: null });
 
   // ── Stage 3c: Email + Coaching, concurrently (both depend on 3a,
-  // neither depends on the other) ──────────────────────────────────
-  const emailPrompt = buildEmailGenerationPrompt({
-    companyContext,
-    contactContext,
-    callSummary: callResult.summary,
-    painPoints: callResult.pain_points,
-    buyingSignals: callResult.buying_signals,
-  });
-  const coachingPrompt = buildCoachingPrompt({
-    transcript: input.transcript,
-    summary: input.summary ?? "",
-    outcome: callResult.outcome,
-  });
+  // neither depends on the other; gated by plan entitlements) ─────
+  const canEmailAssist = hasFeature(entitlements, "ai_email_assist");
+  const canCoaching = hasFeature(entitlements, "coaching_intelligence");
+
+  const emailPrompt = canEmailAssist
+    ? buildEmailGenerationPrompt({
+        companyContext,
+        contactContext,
+        callSummary: callResult.summary,
+        painPoints: callResult.pain_points,
+        buyingSignals: callResult.buying_signals,
+      })
+    : null;
+  const coachingPrompt = canCoaching
+    ? buildCoachingPrompt({
+        transcript: input.transcript,
+        summary: input.summary ?? "",
+        outcome: callResult.outcome,
+      })
+    : null;
 
   const [emailAI, coachingAI] = await Promise.all([
-    executeAgent({
-      promptId: "email-generation",
-      systemPrompt: emailPrompt.system,
-      userMessage: emailPrompt.user,
-      outputSchema: emailGenerationResultSchema,
-      userId,
-      refs: { companyId: input.company_id, contactId: input.contact_id ?? undefined, interactionId: interaction.id },
-    }),
-    executeAgent({
-      promptId: "coaching",
-      systemPrompt: coachingPrompt.system,
-      userMessage: coachingPrompt.user,
-      outputSchema: coachingResultSchema,
-      userId,
-      refs: { companyId: input.company_id, interactionId: interaction.id },
-    }),
+    emailPrompt
+      ? executeAgent({
+          promptId: "email-generation",
+          systemPrompt: emailPrompt.system,
+          userMessage: emailPrompt.user,
+          outputSchema: emailGenerationResultSchema,
+          userId,
+          refs: { companyId: input.company_id, contactId: input.contact_id ?? undefined, interactionId: interaction.id },
+        })
+      : Promise.resolve(null),
+    coachingPrompt
+      ? executeAgent({
+          promptId: "coaching",
+          systemPrompt: coachingPrompt.system,
+          userMessage: coachingPrompt.user,
+          outputSchema: coachingResultSchema,
+          userId,
+          refs: { companyId: input.company_id, interactionId: interaction.id },
+        })
+      : Promise.resolve(null),
   ]);
 
   let emails: ProcessCallResult["emails"] = [];
-  if (emailAI.data) {
+  if (!canEmailAssist) {
+    stages.push({
+      stage: "email",
+      status: "skipped",
+      message: "Upgrade to Studio or higher to unlock post-call AI email drafts.",
+    });
+  } else if (emailAI?.data) {
     stages.push({ stage: "email", status: "success", message: null });
     const emailRows = emailAI.data.variants.map((v) => ({
       user_id: userId,
@@ -349,7 +352,7 @@ export async function processCallPipeline(
     }));
     const { data: insertedEmails } = await supabase.from("emails").insert(emailRows).select("*");
     emails = insertedEmails ?? [];
-  } else {
+  } else if (emailAI) {
     stages.push({
       stage: "email",
       status: toFailureStageStatus(emailAI.audit.status),
@@ -359,7 +362,13 @@ export async function processCallPipeline(
 
   let coachingScores: ProcessCallResult["coachingScores"] = [];
   let coachingSummary: ProcessCallResult["coachingSummary"] = null;
-  if (coachingAI.data) {
+  if (!canCoaching) {
+    stages.push({
+      stage: "coaching",
+      status: "skipped",
+      message: "Upgrade to Studio or higher to unlock AI call coaching and scorecards.",
+    });
+  } else if (coachingAI?.data) {
     stages.push({ stage: "coaching", status: "success", message: null });
     const scoreRows = coachingAI.data.scores.map((s) => ({
       user_id: userId,
@@ -387,7 +396,7 @@ export async function processCallPipeline(
       .select("*")
       .single();
     coachingSummary = insertedSummary ?? null;
-  } else {
+  } else if (coachingAI) {
     stages.push({
       stage: "coaching",
       status: toFailureStageStatus(coachingAI.audit.status),
@@ -395,10 +404,10 @@ export async function processCallPipeline(
     });
   }
 
-  const normalizedEmail = emailAI.data
+  const normalizedEmail = emailAI?.data
     ? { ...emailAI.data, confidence: emailAI.data.confidence ?? 75 }
     : null;
-  const normalizedCoaching = coachingAI.data
+  const normalizedCoaching = coachingAI?.data
     ? {
         ...coachingAI.data,
         strengths: coachingAI.data.strengths ?? [],

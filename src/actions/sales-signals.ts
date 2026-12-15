@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
 import { fail, ok, type ActionResult } from "@/lib/utils/errors";
 import { RESCUE_STAGES, RESCUE_THRESHOLD_DAYS, stageAgeDays, type RescueItem } from "@/lib/sales/signals";
 
@@ -8,6 +9,8 @@ import { RESCUE_STAGES, RESCUE_THRESHOLD_DAYS, stageAgeDays, type RescueItem } f
 export async function getDealRescue(): Promise<ActionResult<RescueItem[]>> {
   const auth = await requireAuthenticatedUser();
   if (!auth) return fail("Workspace session unavailable", "UNAUTHORIZED");
+  const gate = await requireFeatureEntitlement(auth.supabase, auth.user.id, "deal_rescue_signals");
+  if (!gate.allowed) return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
   const now = Date.now();
   const cutoff = new Date(now - RESCUE_THRESHOLD_DAYS * 86_400_000).toISOString();
   const { data, error } = await auth.supabase.from("companies")

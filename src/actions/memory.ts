@@ -12,6 +12,7 @@ import {
   findFastestRespondingCompanies,
 } from "@/lib/memory/insights";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
+import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
 import { FACT_FIELD_LABELS } from "@/types/memory";
 import type {
   PromiseRecord,
@@ -47,6 +48,11 @@ export async function getRelationshipDashboard(
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "relationship_memory");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const { data: company, error: companyError } = await supabase
     .from("companies")
@@ -279,6 +285,11 @@ export async function searchRelationshipMemory(
   }
   const { supabase, user } = auth;
 
+  const gate = await requireFeatureEntitlement(supabase, user.id, "relationship_memory");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
+
   const f = parsed.data;
 
   let query = supabase.from("interactions").select("id, company_id, occurred_at, ai_summary", { count: "exact" }).eq("user_id", user.id);
@@ -392,6 +403,11 @@ export async function getFactHistory(companyId: string): Promise<ActionResult<Fa
   }
   const { supabase, user } = auth;
 
+  const gate = await requireFeatureEntitlement(supabase, user.id, "relationship_memory");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
+
   const { data, error } = await supabase
     .from("fact_change_log")
     .select("*")
@@ -413,6 +429,11 @@ export async function getMemoryInsights(): Promise<ActionResult<MemoryInsights>>
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "relationship_memory");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const [{ data: companies }, { data: interactions }, { data: pendingActionItems }] = await Promise.all([
     supabase.from("companies").select("id, name").eq("user_id", user.id).eq("is_active", true),

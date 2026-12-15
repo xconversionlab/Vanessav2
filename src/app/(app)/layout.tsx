@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { isPrivateOwnerMode } from "@/lib/auth/mode";
+import { isFounderUser } from "@/lib/auth/founder";
 import { getWorkspaceOwnerName, requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { ensureWorkspaceProvisioned, getWorkspaceEntitlements } from "@/lib/billing/entitlements";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
 import { MobileNav } from "@/components/layout/mobile-nav";
@@ -10,8 +12,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Shell for every CRM route. Verifies the server-side Supabase session before rendering any CRM data.
- * Individual-account mode requires real sign-in; protected private mode
- * preserves the previous direct-to-dashboard experience.
+ * Commercial mode guarantees Free workspace provisioning and resolves server-verified entitlements.
  */
 export default async function AppLayout({
   children,
@@ -41,14 +42,31 @@ export default async function AppLayout({
     );
   }
 
+  const ownerName = getWorkspaceOwnerName(auth.user);
+  if (!privateMode) {
+    await ensureWorkspaceProvisioned(auth.user.id, auth.user.email ?? "", ownerName);
+  }
+
+  const [entitlements, isFounder] = await Promise.all([
+    getWorkspaceEntitlements(auth.supabase, auth.user.id, auth.user.email ?? "", ownerName),
+    isFounderUser(auth.user),
+  ]);
+
   return (
     <div className="flex h-[100dvh] overflow-hidden bg-background">
-      <AppSidebar />
+      <AppSidebar entitlements={entitlements} isFounder={isFounder} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <AppHeader name={getWorkspaceOwnerName(auth.user)} privateMode={privateMode} />
+        <AppHeader
+          name={ownerName}
+          privateMode={privateMode}
+          planName={entitlements.planName}
+          aiRemaining={entitlements.aiActionsRemaining}
+          aiAllowance={entitlements.monthlyAiActions}
+          isFounder={isFounder}
+        />
         <main className="min-w-0 flex-1 overflow-y-auto pb-20 md:pb-0">{children}</main>
       </div>
-      <MobileNav />
+      <MobileNav isFounder={isFounder} />
       <CommandPalette />
     </div>
   );

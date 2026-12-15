@@ -1,19 +1,38 @@
 import type { Metadata } from "next";
 import { getPendingImports } from "@/actions/import";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
+import { hasFeature } from "@/lib/billing/plans";
 import { ImportWizard } from "@/components/import/import-wizard";
 import { ImportHistory } from "@/components/import/import-history";
+import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
 
 export const metadata: Metadata = { title: "Import companies — Vanessa" };
 
 export default async function ImportPage() {
+  const auth = await requireAuthenticatedUser();
+  if (auth) {
+    const entitlements = await getWorkspaceEntitlements(
+      auth.supabase,
+      auth.user.id,
+      auth.user.email ?? ""
+    );
+    if (!hasFeature(entitlements, "bulk_csv_import")) {
+      return (
+        <LockedFeatureCard
+          feature="bulk_csv_import"
+          currentPlanName={entitlements.planName}
+        />
+      );
+    }
+  }
+
   const historyResult = await getPendingImports();
   const history = historyResult.success ? historyResult.data : [];
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
-      <h1 className="mb-6 text-xl font-bold text-text-primary">
-        Import companies
-      </h1>
+      <h1 className="mb-6 text-xl font-bold text-text-primary">Import companies</h1>
 
       <div className="mb-10 rounded-[8px] border border-border bg-surface p-6">
         <ImportWizard />
@@ -21,9 +40,7 @@ export default async function ImportPage() {
 
       {history.length > 0 && (
         <div>
-          <h2 className="mb-3 text-sm font-semibold text-text-primary">
-            Import history
-          </h2>
+          <h2 className="mb-3 text-sm font-semibold text-text-primary">Import history</h2>
           <ImportHistory imports={history} />
         </div>
       )}

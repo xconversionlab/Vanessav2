@@ -12,6 +12,7 @@ import {
 import { computePersonalImprovement, buildTrendPoints, computeTrendDirection, computePeriodProgress } from "@/lib/coaching/trends";
 import { detectPatterns } from "@/lib/coaching/patterns";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
+import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
 import type {
   CoachingReport,
   CoachingGoal,
@@ -116,6 +117,11 @@ export async function getCoachingDashboard(): Promise<ActionResult<CoachingDashb
   }
   const { supabase, user } = auth;
 
+  const gate = await requireFeatureEntitlement(supabase, user.id, "coaching_intelligence");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
+
   const reports = await fetchReports(supabase, user.id);
   const totalCallsCoached = reports.length;
 
@@ -169,6 +175,11 @@ export async function getCoachingHistory(
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "coaching_intelligence");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const f = parsed.data;
 
@@ -249,6 +260,11 @@ export async function getCoachingDetail(
   }
   const { supabase, user } = auth;
 
+  const gate = await requireFeatureEntitlement(supabase, user.id, "coaching_intelligence");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
+
   const reports = await fetchReports(supabase, user.id, [parsedId.data]);
   const report = reports[0];
   if (!report) {
@@ -309,6 +325,11 @@ export async function getCoachingProgress(
   }
   const { supabase, user } = auth;
 
+  const gate = await requireFeatureEntitlement(supabase, user.id, "advanced_analytics");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
+
   const reports = await fetchReports(supabase, user.id);
   const trendPoints = buildTrendPoints(reports.map((r) => ({
     interactionId: r.interactionId,
@@ -328,6 +349,11 @@ export async function listCoachingGoals(): Promise<ActionResult<CoachingGoal[]>>
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "coaching_intelligence");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const { data, error } = await supabase
     .from("coaching_goals")
@@ -352,6 +378,11 @@ export async function createCoachingGoal(input: unknown): Promise<ActionResult<C
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "coaching_intelligence");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const { data: goal, error } = await supabase
     .from("coaching_goals")
@@ -388,6 +419,11 @@ export async function updateCoachingGoalStatus(
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "coaching_intelligence");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const update: CoachingGoalUpdate = { status };
   if (status === "achieved") {

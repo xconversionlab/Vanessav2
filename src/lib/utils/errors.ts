@@ -5,8 +5,11 @@
  */
 export type ErrorCode =
   | "UNAUTHORIZED"
+  | "FORBIDDEN"
   | "NOT_FOUND"
   | "VALIDATION_ERROR"
+  | "PLAN_UPGRADE_REQUIRED"
+  | "PLAN_LIMIT_EXCEEDED"
   | "AI_ERROR"
   | "DATABASE_ERROR"
   | "RATE_LIMIT"

@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import { getRelationshipDashboard, getRelationshipTimeline } from "@/actions/memory";
 import { RelationshipDashboard } from "@/components/memory/relationship-dashboard";
 import { RelationshipTimeline } from "@/components/memory/relationship-timeline";
+import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
 
 export async function generateMetadata({
   params,
@@ -29,6 +30,9 @@ export default async function RelationshipDetailPage({
 
   if (!dashboardResult.success) {
     if (dashboardResult.code === "NOT_FOUND") notFound();
+    if (dashboardResult.code === "PLAN_UPGRADE_REQUIRED") {
+      return <LockedFeatureCard feature="relationship_memory" />;
+    }
     return (
       <div className="mx-auto max-w-4xl px-4 py-8 md:px-6">
         <div className="rounded-[8px] border border-danger/30 bg-danger/5 p-6 text-sm text-danger">

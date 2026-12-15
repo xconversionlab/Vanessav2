@@ -11,6 +11,7 @@ import {
   linkContactSchema,
 } from "@/lib/validators/contact";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
+import { checkWorkspaceResourceLimit, parseDatabaseLimitError } from "@/lib/billing/entitlements";
 import type {
   Contact,
   ContactWithCompany,
@@ -187,6 +188,11 @@ export async function createContact(input: unknown): Promise<ActionResult<Contac
   }
   const { supabase, user } = auth;
 
+  const limitCheck = await checkWorkspaceResourceLimit(supabase, user.id, "contacts", 1);
+  if (!limitCheck.allowed) {
+    return fail(limitCheck.error, "PLAN_LIMIT_EXCEEDED");
+  }
+
   const { company_id, role_at_company, ...contactFields } = parsed.data;
 
   const { data: contact, error } = await supabase
@@ -200,6 +206,10 @@ export async function createContact(input: unknown): Promise<ActionResult<Contac
     .single();
 
   if (error) {
+    const limitMessage = parseDatabaseLimitError(error.message);
+    if (limitMessage) {
+      return fail(limitMessage, "PLAN_LIMIT_EXCEEDED");
+    }
     return fail("Couldn't create the contact. Try again.", "DATABASE_ERROR");
   }
 
@@ -264,6 +274,10 @@ export async function updateContact(
     .maybeSingle();
 
   if (error) {
+    const limitMessage = parseDatabaseLimitError(error.message);
+    if (limitMessage) {
+      return fail(limitMessage, "PLAN_LIMIT_EXCEEDED");
+    }
     return fail("Couldn't update the contact. Try again.", "DATABASE_ERROR");
   }
   if (!contact) {

@@ -9,6 +9,7 @@ import {
   companyIdSchema,
 } from "@/lib/validators/company";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
+import { checkWorkspaceResourceLimit, parseDatabaseLimitError } from "@/lib/billing/entitlements";
 import type { Company, CompanyFilters, CompanyUpdate } from "@/types/company";
 
 /**
@@ -109,6 +110,11 @@ export async function createCompany(input: unknown): Promise<ActionResult<Compan
   }
   const { supabase, user } = auth;
 
+  const limitCheck = await checkWorkspaceResourceLimit(supabase, user.id, "companies", 1);
+  if (!limitCheck.allowed) {
+    return fail(limitCheck.error, "PLAN_LIMIT_EXCEEDED");
+  }
+
   const { data, error } = await supabase
     .from("companies")
     .insert({ ...parsed.data, user_id: user.id, stage_changed_at: new Date().toISOString() })
@@ -116,6 +122,10 @@ export async function createCompany(input: unknown): Promise<ActionResult<Compan
     .single();
 
   if (error) {
+    const limitMessage = parseDatabaseLimitError(error.message);
+    if (limitMessage) {
+      return fail(limitMessage, "PLAN_LIMIT_EXCEEDED");
+    }
     return fail("Couldn't create the company. Try again.", "DATABASE_ERROR");
   }
 
@@ -159,6 +169,10 @@ export async function updateCompany(
     .maybeSingle();
 
   if (error) {
+    const limitMessage = parseDatabaseLimitError(error.message);
+    if (limitMessage) {
+      return fail(limitMessage, "PLAN_LIMIT_EXCEEDED");
+    }
     return fail("Couldn't update the company. Try again.", "DATABASE_ERROR");
   }
   if (!data) {

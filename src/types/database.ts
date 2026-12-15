@@ -1329,6 +1329,324 @@ export interface Database {
           executed_at?: string
         }
         Relationships: []
+      },
+      admin_audit_logs: {
+        Row: {
+          id: string
+          actor_user_id: string | null
+          actor_email: string
+          action: string
+          target_type: string
+          target_id: string
+          details: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          actor_user_id?: string | null
+          actor_email: string
+          action: string
+          target_type: string
+          target_id: string
+          details?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          actor_user_id?: string | null
+          actor_email?: string
+          action?: string
+          target_type?: string
+          target_id?: string
+          details?: Json
+          created_at?: string
+        }
+        Relationships: []
+      },
+      ai_usage_periods: {
+        Row: {
+          id: string
+          workspace_id: string
+          period_start: string
+          period_end: string
+          plan_id: string
+          allowance: number
+          actions_used: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          period_start: string
+          period_end: string
+          plan_id: string
+          allowance: number
+          actions_used?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          period_start?: string
+          period_end?: string
+          plan_id?: string
+          allowance?: number
+          actions_used?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      },
+      auth_rate_limits: {
+        Row: {
+          key: string
+          attempts: number
+          window_started_at: string
+          blocked_until: string | null
+        }
+        Insert: {
+          key: string
+          attempts?: number
+          window_started_at?: string
+          blocked_until?: string | null
+        }
+        Update: {
+          key?: string
+          attempts?: number
+          window_started_at?: string
+          blocked_until?: string | null
+        }
+        Relationships: []
+      },
+      founder_admins: {
+        Row: {
+          id: string
+          user_id: string | null
+          email: string
+          granted_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          email: string
+          granted_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          email?: string
+          granted_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      },
+      subscription_plans: {
+        Row: {
+          id: string
+          name: string
+          tagline: string
+          price_monthly_cents: number
+          seat_limit: number
+          max_companies: number | null
+          max_contacts: number | null
+          monthly_ai_actions: number
+          features: Json
+          is_active: boolean
+          sort_order: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id: string
+          name: string
+          tagline?: string
+          price_monthly_cents?: number
+          seat_limit?: number
+          max_companies?: number | null
+          max_contacts?: number | null
+          monthly_ai_actions?: number
+          features?: Json
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          tagline?: string
+          price_monthly_cents?: number
+          seat_limit?: number
+          max_companies?: number | null
+          max_contacts?: number | null
+          monthly_ai_actions?: number
+          features?: Json
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      },
+      workspace_audit_logs: {
+        Row: {
+          id: string
+          workspace_id: string
+          actor_user_id: string | null
+          event_type: string
+          summary: string
+          metadata: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          actor_user_id?: string | null
+          event_type: string
+          summary: string
+          metadata?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          actor_user_id?: string | null
+          event_type?: string
+          summary?: string
+          metadata?: Json
+          created_at?: string
+        }
+        Relationships: []
+      },
+      workspace_members: {
+        Row: {
+          id: string
+          workspace_id: string
+          user_id: string | null
+          invited_email: string
+          role: string
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          user_id?: string | null
+          invited_email: string
+          role?: string
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          user_id?: string | null
+          invited_email?: string
+          role?: string
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      },
+      workspace_subscriptions: {
+        Row: {
+          id: string
+          workspace_id: string
+          plan_id: string
+          status: string
+          is_complimentary: boolean
+          complimentary_reason: string | null
+          custom_seat_limit: number | null
+          custom_max_companies: number | null
+          custom_max_contacts: number | null
+          custom_monthly_ai_actions: number | null
+          feature_overrides: Json
+          payment_gateway_status: string
+          current_period_start: string
+          current_period_end: string
+          ai_actions_used: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          plan_id?: string
+          status?: string
+          is_complimentary?: boolean
+          complimentary_reason?: string | null
+          custom_seat_limit?: number | null
+          custom_max_companies?: number | null
+          custom_max_contacts?: number | null
+          custom_monthly_ai_actions?: number | null
+          feature_overrides?: Json
+          payment_gateway_status?: string
+          current_period_start?: string
+          current_period_end?: string
+          ai_actions_used?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          plan_id?: string
+          status?: string
+          is_complimentary?: boolean
+          complimentary_reason?: string | null
+          custom_seat_limit?: number | null
+          custom_max_companies?: number | null
+          custom_max_contacts?: number | null
+          custom_monthly_ai_actions?: number | null
+          feature_overrides?: Json
+          payment_gateway_status?: string
+          current_period_start?: string
+          current_period_end?: string
+          ai_actions_used?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      },
+      workspaces: {
+        Row: {
+          id: string
+          owner_user_id: string
+          name: string
+          onboarding_completed: boolean
+          onboarding_role: string | null
+          onboarding_team_size: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_user_id: string
+          name?: string
+          onboarding_completed?: boolean
+          onboarding_role?: string | null
+          onboarding_team_size?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_user_id?: string
+          name?: string
+          onboarding_completed?: boolean
+          onboarding_role?: string | null
+          onboarding_team_size?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
 
     }
@@ -1379,6 +1697,33 @@ export interface Database {
       count_emails_sent_today: {
         Args: { check_user_id: string }
         Returns: number
+      }
+      provision_user_workspace: {
+        Args: { p_user_id: string; p_email: string; p_full_name?: string | null }
+        Returns: string
+      }
+      consume_ai_action: {
+        Args: { p_user_id: string; p_amount?: number }
+        Returns: {
+          allowed: boolean
+          actions_used: number
+          monthly_allowance: number
+          plan_id: string
+          period_start: string
+          period_end: string
+        }[]
+      }
+      refund_ai_action: {
+        Args: { p_user_id: string; p_amount?: number }
+        Returns: undefined
+      }
+      reset_monthly_ai_quotas: {
+        Args: Record<string, never>
+        Returns: number
+      }
+      check_rate_limit: {
+        Args: { p_key: string; p_max_attempts: number; p_window_seconds: number }
+        Returns: boolean
       }
     }
     Enums: {

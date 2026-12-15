@@ -3,6 +3,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { processEmailQueue } from "@/lib/email/queue";
+import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
+import { hasFeature } from "@/lib/billing/plans";
 
 function isValidCronAuthorization(authHeader: string | null, cronSecret: string): boolean {
   if (!authHeader) return false;
@@ -14,7 +16,8 @@ function isValidCronAuthorization(authHeader: string | null, cronSecret: string)
 
 /**
  * Vercel Cron endpoint (Module 8) — processes every user's pending
- * email queue on a schedule (see vercel.json).
+ * email queue on a schedule (see vercel.json) and resets expired monthly
+ * AI quota periods.
  */
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
@@ -29,6 +32,16 @@ export async function GET(request: Request) {
   }
 
   const supabase = createAdminClient();
+
+  let rolledOverQuotas = 0;
+  try {
+    const { data: resetCount } = await supabase.rpc("reset_monthly_ai_quotas");
+    if (typeof resetCount === "number") {
+      rolledOverQuotas = resetCount;
+    }
+  } catch {
+    // Non-fatal if migration hasn't been applied yet
+  }
 
   const { data: usersWithPending, error } = await supabase
     .from("email_queue")
@@ -46,6 +59,14 @@ export async function GET(request: Request) {
 
   for (const userId of uniqueUserIds) {
     try {
+      const entitlements = await getWorkspaceEntitlements(
+        supabase as unknown as Parameters<typeof getWorkspaceEntitlements>[0],
+        userId
+      );
+      if (!hasFeature(entitlements, "email_automation")) {
+        results[userId] = { skipped: true, reason: "email_automation not included in current plan" };
+        continue;
+      }
       results[userId] = await processEmailQueue(supabase, userId);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -54,5 +75,5 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ processedUsers: uniqueUserIds.length, results });
+  return NextResponse.json({ processedUsers: uniqueUserIds.length, rolledOverQuotas, results });
 }

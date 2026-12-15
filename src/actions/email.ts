@@ -20,6 +20,7 @@ import { buildEmailComposerPrompt } from "@/lib/ai/prompts/email-composer";
 import { emailComposerResultSchema } from "@/lib/ai/schemas/email-composer";
 import { buildCompanyContext, buildContactContext, buildInteractionsContext } from "@/lib/ai/context-builder";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
+import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
 import type { Email, EmailUpdate, EmailTemplate, EmailTemplateUpdate, EmailAnalytics } from "@/types/email";
 import type { ProcessQueueResult } from "@/lib/email/queue";
 
@@ -230,6 +231,11 @@ export async function generateEmailDraft(input: unknown): Promise<ActionResult<E
   }
   const { supabase, user } = auth;
 
+  const gate = await requireFeatureEntitlement(supabase, user.id, "ai_email_assist");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
+
   const { data: company, error: companyError } = await supabase
     .from("companies")
     .select("*")
@@ -339,6 +345,11 @@ export async function approveAndQueueEmail(
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "email_automation");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const { data: email, error: fetchError } = await supabase
     .from("emails")
@@ -462,6 +473,11 @@ export async function runEmailQueue(): Promise<ActionResult<ProcessQueueResult>>
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "email_automation");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const result = await processEmailQueue(supabase, user.id);
   revalidatePath("/emails");
@@ -713,6 +729,11 @@ export async function getEmailAnalytics(): Promise<ActionResult<EmailAnalytics>>
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "advanced_analytics");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const { data: sentEmails, error } = await supabase
     .from("emails")

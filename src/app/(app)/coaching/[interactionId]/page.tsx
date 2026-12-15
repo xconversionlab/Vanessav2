@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import { getCoachingDetail } from "@/actions/coaching";
 import { Scorecard } from "@/components/coaching/scorecard";
 import { PersonalImprovement } from "@/components/coaching/personal-improvement";
+import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
 
 export async function generateMetadata({
   params,
@@ -27,6 +28,9 @@ export default async function CoachingDetailPage({
 
   if (!result.success) {
     if (result.code === "NOT_FOUND") notFound();
+    if (result.code === "PLAN_UPGRADE_REQUIRED") {
+      return <LockedFeatureCard feature="coaching_intelligence" />;
+    }
     return (
       <div className="mx-auto max-w-4xl px-4 py-8 md:px-6">
         <div className="rounded-[8px] border border-danger/30 bg-danger/5 p-6 text-sm text-danger">

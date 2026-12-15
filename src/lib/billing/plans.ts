@@ -1,0 +1,452 @@
+export type PlanId = "free" | "studio" | "team" | "scale";
+
+export const PLAN_ORDER: readonly PlanId[] = ["free", "studio", "team", "scale"] as const;
+
+export type FeatureKey =
+  | "ai_daily_brief"
+  | "ai_lead_research"
+  | "ai_email_assist"
+  | "coaching_intelligence"
+  | "relationship_memory"
+  | "bulk_csv_import"
+  | "deal_rescue_signals"
+  | "email_automation"
+  | "team_collaboration"
+  | "advanced_analytics"
+  | "admin_controls";
+
+export interface FeatureDefinition {
+  key: FeatureKey;
+  label: string;
+  description: string;
+  category:
+    | "AI Intelligence"
+    | "Coaching"
+    | "Analytics"
+    | "Automation"
+    | "Collaboration"
+    | "Administration";
+  minimumPlan: PlanId;
+  benefits: string[];
+}
+
+export const FEATURE_DEFINITIONS: Record<FeatureKey, FeatureDefinition> = {
+  ai_daily_brief: {
+    key: "ai_daily_brief",
+    label: "Daily AI Intelligence Brief",
+    description: "Generate morning sales briefings synthesized from your pipeline, follow-ups and hot leads.",
+    category: "AI Intelligence",
+    minimumPlan: "studio",
+    benefits: [
+      "Automatic morning priority synthesis across open deals",
+      "Highlights overdue follow-ups and hot accounts before dialing",
+      "Actionable recommendations tailored to your pipeline",
+    ],
+  },
+  ai_lead_research: {
+    key: "ai_lead_research",
+    label: "AI Lead Research & Pre-Call Briefs",
+    description: "Deep company research, objection prediction and fresh pre-call briefings right before you dial.",
+    category: "AI Intelligence",
+    minimumPlan: "studio",
+    benefits: [
+      "Predict likely objections and tailored call openers",
+      "Fresh pre-call briefs combining CRM facts and past calls",
+      "Automated opportunity and recruiting likelihood scoring",
+    ],
+  },
+  ai_email_assist: {
+    key: "ai_email_assist",
+    label: "AI Email Drafting & Call Follow-Ups",
+    description: "Context-aware outbound email drafting powered by company records and call transcripts.",
+    category: "AI Intelligence",
+    minimumPlan: "studio",
+    benefits: [
+      "Draft personalized follow-up and cold outreach emails in seconds",
+      "Automatic multi-variant email generation after call processing",
+      "Uses real company context and prior conversation history",
+    ],
+  },
+  coaching_intelligence: {
+    key: "coaching_intelligence",
+    label: "Conversation Coaching & Scorecards",
+    description: "9-dimension call scorecards, trend charts, recurring pattern analysis and coaching goals.",
+    category: "Coaching",
+    minimumPlan: "studio",
+    benefits: [
+      "Automated 9-dimension scorecards on every processed call",
+      "Track score trends, strengths and missed opportunities over time",
+      "Set and monitor personal improvement goals",
+    ],
+  },
+  relationship_memory: {
+    key: "relationship_memory",
+    label: "Relationship Memory Engine",
+    description: "Cross-call memory insights, objection tracking, response velocity and full relationship search.",
+    category: "AI Intelligence",
+    minimumPlan: "studio",
+    benefits: [
+      "Surface most common objections and fastest-responding accounts",
+      "Track fact change history and relationship score momentum",
+      "Full-text relationship memory search across every interaction",
+    ],
+  },
+  bulk_csv_import: {
+    key: "bulk_csv_import",
+    label: "Bulk CSV Lead Import & Rollback",
+    description: "Map, deduplicate and bulk-import company lists with one-click rollback.",
+    category: "Automation",
+    minimumPlan: "studio",
+    benefits: [
+      "Import hundreds of companies with automatic duplicate checks",
+      "Flexible column mapping with row-level validation reporting",
+      "Safe one-click rollback for any imported batch",
+    ],
+  },
+  deal_rescue_signals: {
+    key: "deal_rescue_signals",
+    label: "Deal Rescue & Pipeline Signals",
+    description: "Spot aged opportunities stuck in open stages before momentum cools off.",
+    category: "Analytics",
+    minimumPlan: "studio",
+    benefits: [
+      "Automatic detection of stalled opportunities aged 14+ days",
+      "Prioritized rescue queue directly on your workspace overview",
+      "Zero manual spreadsheet auditing required",
+    ],
+  },
+  email_automation: {
+    key: "email_automation",
+    label: "Automated Email Queue & Scheduled Sending",
+    description: "Approve, schedule and automatically send outbound emails through the background delivery queue.",
+    category: "Automation",
+    minimumPlan: "team",
+    benefits: [
+      "Scheduled outbound email queue with automatic retries",
+      "Webhook-verified delivery, open, click and reply tracking",
+      "Reusable team email templates with live CRM variable substitution",
+    ],
+  },
+  team_collaboration: {
+    key: "team_collaboration",
+    label: "Multi-Seat Team Collaboration",
+    description: "Invite sales teammates to collaborate within your workspace up to your plan seat allowance.",
+    category: "Collaboration",
+    minimumPlan: "team",
+    benefits: [
+      "Invite account executives, SDRs and managers to shared seats",
+      "Role-based seat governance enforced at the database layer",
+      "Centralized team roster and seat utilization tracking",
+    ],
+  },
+  advanced_analytics: {
+    key: "advanced_analytics",
+    label: "Advanced Email & Coaching Analytics",
+    description: "Detailed open/reply/bounce performance metrics and period-over-period coaching progress analytics.",
+    category: "Analytics",
+    minimumPlan: "team",
+    benefits: [
+      "Outbound open, click, reply and bounce rate analytics",
+      "Weekly and monthly coaching improvement breakdowns",
+      "Measure sales execution trends across your pipeline",
+    ],
+  },
+  admin_controls: {
+    key: "admin_controls",
+    label: "Organization Admin Controls & Audit Logs",
+    description: "Workspace governance, security audit trails and enterprise policy oversight.",
+    category: "Administration",
+    minimumPlan: "scale",
+    benefits: [
+      "Complete workspace audit trail for compliance and oversight",
+      "Higher seat and AI capacity with custom quota policies",
+      "Dedicated administrative governance controls",
+    ],
+  },
+};
+
+export const ALL_FEATURE_KEYS = Object.keys(FEATURE_DEFINITIONS) as FeatureKey[];
+
+export interface SubscriptionPlanRecord {
+  id: PlanId;
+  name: string;
+  tagline: string;
+  priceMonthlyCents: number;
+  seatLimit: number;
+  maxCompanies: number | null;
+  maxContacts: number | null;
+  monthlyAiActions: number;
+  features: Record<FeatureKey, boolean>;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
+  free: {
+    id: "free",
+    name: "Free",
+    tagline: "Essential CRM for solo sellers getting started — no card required.",
+    priceMonthlyCents: 0,
+    seatLimit: 1,
+    maxCompanies: 50,
+    maxContacts: 100,
+    monthlyAiActions: 15,
+    features: {
+      ai_daily_brief: false,
+      ai_lead_research: false,
+      ai_email_assist: false,
+      coaching_intelligence: false,
+      relationship_memory: false,
+      bulk_csv_import: false,
+      deal_rescue_signals: false,
+      email_automation: false,
+      team_collaboration: false,
+      advanced_analytics: false,
+      admin_controls: false,
+    },
+    isActive: true,
+    sortOrder: 1,
+  },
+  studio: {
+    id: "studio",
+    name: "Studio",
+    tagline: "Full AI sales intelligence, coaching and relationship memory for solo pros.",
+    priceMonthlyCents: 4900,
+    seatLimit: 3,
+    maxCompanies: 500,
+    maxContacts: 2000,
+    monthlyAiActions: 300,
+    features: {
+      ai_daily_brief: true,
+      ai_lead_research: true,
+      ai_email_assist: true,
+      coaching_intelligence: true,
+      relationship_memory: true,
+      bulk_csv_import: true,
+      deal_rescue_signals: true,
+      email_automation: false,
+      team_collaboration: false,
+      advanced_analytics: false,
+      admin_controls: false,
+    },
+    isActive: true,
+    sortOrder: 2,
+  },
+  team: {
+    id: "team",
+    name: "Team",
+    tagline: "Shared team collaboration, email automation and deeper sales analytics.",
+    priceMonthlyCents: 14900,
+    seatLimit: 8,
+    maxCompanies: 2500,
+    maxContacts: 10000,
+    monthlyAiActions: 2000,
+    features: {
+      ai_daily_brief: true,
+      ai_lead_research: true,
+      ai_email_assist: true,
+      coaching_intelligence: true,
+      relationship_memory: true,
+      bulk_csv_import: true,
+      deal_rescue_signals: true,
+      email_automation: true,
+      team_collaboration: true,
+      advanced_analytics: true,
+      admin_controls: false,
+    },
+    isActive: true,
+    sortOrder: 3,
+  },
+  scale: {
+    id: "scale",
+    name: "Scale",
+    tagline: "High-volume AI capacity, unlimited CRM records and organization governance.",
+    priceMonthlyCents: 39900,
+    seatLimit: 30,
+    maxCompanies: null,
+    maxContacts: null,
+    monthlyAiActions: 10000,
+    features: {
+      ai_daily_brief: true,
+      ai_lead_research: true,
+      ai_email_assist: true,
+      coaching_intelligence: true,
+      relationship_memory: true,
+      bulk_csv_import: true,
+      deal_rescue_signals: true,
+      email_automation: true,
+      team_collaboration: true,
+      advanced_analytics: true,
+      admin_controls: true,
+    },
+    isActive: true,
+    sortOrder: 4,
+  },
+};
+
+export interface WorkspaceSubscriptionRowLike {
+  workspace_id: string;
+  plan_id: string;
+  status: string;
+  is_complimentary: boolean;
+  complimentary_reason: string | null;
+  custom_seat_limit: number | null;
+  custom_max_companies: number | null;
+  custom_max_contacts: number | null;
+  custom_monthly_ai_actions: number | null;
+  feature_overrides: unknown;
+  payment_gateway_status: string;
+  current_period_start: string;
+  current_period_end: string;
+  ai_actions_used: number;
+}
+
+export interface WorkspaceEntitlements {
+  workspaceId: string;
+  workspaceName: string;
+  onboardingCompleted: boolean;
+  planId: PlanId;
+  planName: string;
+  tagline: string;
+  status: string;
+  isComplimentary: boolean;
+  complimentaryReason: string | null;
+  priceMonthlyCents: number;
+  seatLimit: number;
+  maxCompanies: number | null;
+  maxContacts: number | null;
+  monthlyAiActions: number;
+  aiActionsUsed: number;
+  aiActionsRemaining: number;
+  periodStart: string;
+  periodEnd: string;
+  paymentGatewayStatus: string;
+  features: Record<FeatureKey, boolean>;
+  usage: {
+    companiesCount: number;
+    contactsCount: number;
+    seatsUsed: number;
+  };
+}
+
+export function normalizePlanId(value: string | null | undefined): PlanId {
+  if (value === "studio" || value === "team" || value === "scale") return value;
+  return "free";
+}
+
+export function normalizeFeatureMap(
+  raw: unknown,
+  fallback: Record<FeatureKey, boolean> = DEFAULT_PLANS.free.features
+): Record<FeatureKey, boolean> {
+  const obj = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const result = { ...fallback };
+  for (const key of ALL_FEATURE_KEYS) {
+    if (typeof obj[key] === "boolean") {
+      result[key] = obj[key] as boolean;
+    }
+  }
+  return result;
+}
+
+export function currentMonthBounds(now: Date = new Date()): { startIso: string; endIso: string } {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0));
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0, 0));
+  return { startIso: start.toISOString(), endIso: end.toISOString() };
+}
+
+export function resolveEffectiveEntitlements(params: {
+  workspaceId: string;
+  workspaceName: string;
+  onboardingCompleted: boolean;
+  plan: SubscriptionPlanRecord;
+  subscription: WorkspaceSubscriptionRowLike;
+  usage: { companiesCount: number; contactsCount: number; seatsUsed: number };
+  now?: Date;
+}): WorkspaceEntitlements {
+  const now = params.now ?? new Date();
+  const { plan, subscription } = params;
+  const periodEndMs = Date.parse(subscription.current_period_end);
+  const rolledOver = Number.isFinite(periodEndMs) && now.getTime() >= periodEndMs;
+  const monthBounds = currentMonthBounds(now);
+
+  const periodStart = rolledOver ? monthBounds.startIso : subscription.current_period_start;
+  const periodEnd = rolledOver ? monthBounds.endIso : subscription.current_period_end;
+  const aiActionsUsed = rolledOver ? 0 : Math.max(0, subscription.ai_actions_used);
+
+  const seatLimit = subscription.custom_seat_limit ?? plan.seatLimit;
+  const maxCompanies =
+    subscription.custom_max_companies !== null ? subscription.custom_max_companies : plan.maxCompanies;
+  const maxContacts =
+    subscription.custom_max_contacts !== null ? subscription.custom_max_contacts : plan.maxContacts;
+  const monthlyAiActions = subscription.custom_monthly_ai_actions ?? plan.monthlyAiActions;
+
+  const baseFeatures = normalizeFeatureMap(plan.features, DEFAULT_PLANS[plan.id].features);
+  const overrides =
+    subscription.feature_overrides &&
+    typeof subscription.feature_overrides === "object" &&
+    !Array.isArray(subscription.feature_overrides)
+      ? (subscription.feature_overrides as Record<string, unknown>)
+      : {};
+
+  const features = { ...baseFeatures };
+  for (const key of ALL_FEATURE_KEYS) {
+    if (typeof overrides[key] === "boolean") {
+      features[key] = overrides[key] as boolean;
+    }
+  }
+
+  // Suspended or canceled subscriptions fall back to non-AI / read-only limits cleanly.
+  const inactiveStatus = subscription.status === "past_due" || subscription.status === "canceled";
+  if (inactiveStatus) {
+    for (const key of ALL_FEATURE_KEYS) {
+      features[key] = false;
+    }
+  }
+
+  return {
+    workspaceId: params.workspaceId,
+    workspaceName: params.workspaceName,
+    onboardingCompleted: params.onboardingCompleted,
+    planId: plan.id,
+    planName: plan.name,
+    tagline: plan.tagline,
+    status: subscription.status,
+    isComplimentary: subscription.is_complimentary,
+    complimentaryReason: subscription.complimentary_reason,
+    priceMonthlyCents: plan.priceMonthlyCents,
+    seatLimit,
+    maxCompanies,
+    maxContacts,
+    monthlyAiActions,
+    aiActionsUsed,
+    aiActionsRemaining: Math.max(0, monthlyAiActions - aiActionsUsed),
+    periodStart,
+    periodEnd,
+    paymentGatewayStatus: subscription.payment_gateway_status,
+    features,
+    usage: params.usage,
+  };
+}
+
+export function hasFeature(entitlements: WorkspaceEntitlements, feature: FeatureKey): boolean {
+  return Boolean(entitlements.features[feature]);
+}
+
+export function formatPriceMonthly(cents: number): string {
+  if (cents <= 0) return "$0";
+  const dollars = cents / 100;
+  return Number.isInteger(dollars) ? `$${dollars}` : `$${dollars.toFixed(2)}`;
+}
+
+export function isPaymentGatewayConfigured(): boolean {
+  return Boolean(process.env.STRIPE_SECRET_KEY) || process.env.VANESSA_PAYMENT_GATEWAY_ENABLED === "true";
+}
+
+export function minimumPlanForFeature(
+  feature: FeatureKey,
+  plans: SubscriptionPlanRecord[]
+): SubscriptionPlanRecord {
+  const ordered = [...plans].sort((a, b) => a.sortOrder - b.sortOrder);
+  const match = ordered.find((p) => p.features[feature]);
+  return match ?? DEFAULT_PLANS[FEATURE_DEFINITIONS[feature].minimumPlan];
+}

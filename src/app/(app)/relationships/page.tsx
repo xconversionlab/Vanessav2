@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { getMemoryInsights } from "@/actions/memory";
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { MemoryInsights } from "@/components/memory/memory-insights";
+import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Relationships — Vanessa" };
@@ -25,6 +26,10 @@ export default async function RelationshipsPage() {
       .order("updated_at", { ascending: false })
       .limit(20),
   ]);
+
+  if (!insightsResult.success && insightsResult.code === "PLAN_UPGRADE_REQUIRED") {
+    return <LockedFeatureCard feature="relationship_memory" />;
+  }
 
   const companies = companiesResult.data ?? [];
 

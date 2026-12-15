@@ -14,6 +14,7 @@ import { buildCompanyContext, buildContactContext, buildInteractionsContext } fr
 import { getRelationshipDashboard } from "@/actions/memory";
 import { computeLeadScore, computeUrgency, computePriority, countHiringSignals, type ScoreInputs } from "@/lib/lead-intelligence/scoring";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
+import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
 import type { Company } from "@/types/company";
 import type { LeadResearchResult } from "@/lib/ai/schemas/lead-research";
 import type { PreCallBriefResult } from "@/lib/ai/schemas/pre-call-brief";
@@ -216,6 +217,11 @@ export async function researchCompany(
   }
   const { supabase, user } = auth;
 
+  const gate = await requireFeatureEntitlement(supabase, user.id, "ai_lead_research");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
+
   const { data: company, error: companyError } = await supabase
     .from("companies")
     .select("*")
@@ -338,6 +344,11 @@ export async function getPreCallBrief(
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "ai_lead_research");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const { data: company, error: companyError } = await supabase
     .from("companies")

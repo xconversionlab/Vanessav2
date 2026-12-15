@@ -7,6 +7,7 @@ import { PatternList } from "@/components/coaching/pattern-list";
 import { GoalTracker } from "@/components/coaching/goal-tracker";
 import { buildTrendPoints } from "@/lib/coaching/trends";
 import { Button } from "@/components/ui/button";
+import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
 
 export const metadata: Metadata = { title: "Coaching — Vanessa" };
 
@@ -21,6 +22,9 @@ export default async function CoachingDashboardPage() {
   const result = await getCoachingDashboard();
 
   if (!result.success) {
+    if (result.code === "PLAN_UPGRADE_REQUIRED") {
+      return <LockedFeatureCard feature="coaching_intelligence" />;
+    }
     return (
       <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
         <div className="rounded-[8px] border border-danger/30 bg-danger/5 p-6 text-sm text-danger">

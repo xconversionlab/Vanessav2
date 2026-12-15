@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { FormError } from "@/components/ui/form-error";
 import { htmlToPlainTextPreview } from "@/lib/email/sanitize-client";
 import { EMAIL_TYPES } from "@/lib/ai/schemas/email-composer";
+import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
 import { cn } from "@/lib/utils/cn";
 import type { Email } from "@/types/email";
 import type { EmailTemplate } from "@/types/email";
@@ -47,12 +48,18 @@ export function EmailComposer({
   contactEmail,
   contactName,
   templates,
+  canAiEmailAssist = true,
+  canEmailAutomation = true,
+  planName = "Free",
 }: {
   companyId: string;
   contactId: string | null;
   contactEmail: string | null;
   contactName: string | null;
   templates: EmailTemplate[];
+  canAiEmailAssist?: boolean;
+  canEmailAutomation?: boolean;
+  planName?: string;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState<Email | null>(null);
@@ -194,37 +201,41 @@ export function EmailComposer({
         </div>
       )}
 
-      <div className="flex flex-col gap-3 rounded-[8px] border border-ai/30 bg-ai/5 p-4">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-ai" aria-hidden="true" />
-          <span className="text-sm font-medium text-text-primary">AI assist</span>
+      {canAiEmailAssist ? (
+        <div className="flex flex-col gap-3 rounded-[8px] border border-ai/30 bg-ai/5 p-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-ai" aria-hidden="true" />
+            <span className="text-sm font-medium text-text-primary">AI assist</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <select
+              value={emailType}
+              onChange={(e) => setEmailType(e.target.value)}
+              className="h-10 rounded-[8px] border border-border bg-surface px-3 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            >
+              {EMAIL_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {EMAIL_TYPE_LABELS[t]}
+                </option>
+              ))}
+            </select>
+            <Button type="button" onClick={handleGenerate} isLoading={isPending} variant="secondary">
+              Generate draft
+            </Button>
+          </div>
+          {emailType === "custom" && (
+            <textarea
+              value={customInstructions}
+              onChange={(e) => setCustomInstructions(e.target.value)}
+              rows={2}
+              placeholder="Tell Vanessa what this email should say…"
+              className="rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            />
+          )}
         </div>
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-          <select
-            value={emailType}
-            onChange={(e) => setEmailType(e.target.value)}
-            className="h-10 rounded-[8px] border border-border bg-surface px-3 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-          >
-            {EMAIL_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {EMAIL_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </select>
-          <Button type="button" onClick={handleGenerate} isLoading={isPending} variant="secondary">
-            Generate draft
-          </Button>
-        </div>
-        {emailType === "custom" && (
-          <textarea
-            value={customInstructions}
-            onChange={(e) => setCustomInstructions(e.target.value)}
-            rows={2}
-            placeholder="Tell Vanessa what this email should say…"
-            className="rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-          />
-        )}
-      </div>
+      ) : (
+        <LockedFeatureCard feature="ai_email_assist" currentPlanName={planName} compact />
+      )}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="to_email">To</Label>
@@ -304,20 +315,26 @@ export function EmailComposer({
 
       <FormError message={error} />
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="button" variant="secondary" onClick={handleSaveDraft} isLoading={isPending}>
           <Save className="h-4 w-4" aria-hidden="true" />
           Save draft
         </Button>
-        <Button
-          type="button"
-          onClick={handleApproveAndQueue}
-          isLoading={isPending}
-          disabled={!toEmail || !subject || !body}
-        >
-          <Send className="h-4 w-4" aria-hidden="true" />
-          Approve &amp; send
-        </Button>
+        {canEmailAutomation ? (
+          <Button
+            type="button"
+            onClick={handleApproveAndQueue}
+            isLoading={isPending}
+            disabled={!toEmail || !subject || !body}
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            Approve &amp; send
+          </Button>
+        ) : (
+          <span className="text-xs text-text-secondary">
+            Automated queue sending unlocks on the Team plan. Drafts can be saved anytime.
+          </span>
+        )}
       </div>
     </div>
   );

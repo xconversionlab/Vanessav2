@@ -11,6 +11,7 @@ import {
   importIdSchema,
 } from "@/lib/validators/lead-import";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
+import { parseDatabaseLimitError, requireFeatureEntitlement } from "@/lib/billing/entitlements";
 import type {
   ParseImportResult,
   ExecuteImportResult,
@@ -33,6 +34,11 @@ export async function parseImportFile(formData: FormData): Promise<ActionResult<
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "bulk_csv_import");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const file = formData.get("file");
   if (!(file instanceof File)) {
@@ -156,6 +162,11 @@ export async function executeImport(
   }
   const { supabase, user } = auth;
 
+  const gate = await requireFeatureEntitlement(supabase, user.id, "bulk_csv_import");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
+
   const { data: importRow, error: fetchError } = await supabase
     .from("lead_imports")
     .select("*")
@@ -257,7 +268,12 @@ export async function executeImport(
     });
 
     if (insertError) {
-      errors.push({ row: rowNumber, type: "database", message: "Couldn't save this row." });
+      const limitMessage = parseDatabaseLimitError(insertError.message);
+      errors.push({
+        row: rowNumber,
+        type: "database",
+        message: limitMessage ?? "Couldn't save this row.",
+      });
       continue;
     }
 
@@ -309,7 +325,12 @@ export async function rollbackImport(importId: string): Promise<ActionResult<{ r
   if (!auth) {
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
-  const { supabase } = auth;
+  const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "bulk_csv_import");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   const { data, error } = await supabase
     .from("companies")

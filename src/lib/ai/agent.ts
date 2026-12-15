@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { ZodType } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { consumeAiActionQuota, refundAiActionQuota } from "@/lib/billing/entitlements";
 import { getPrompt } from "./prompt-registry";
 import { callClaude, type ClaudeCallResult } from "./claude";
 import { extractJson } from "./response-parser";
@@ -19,23 +20,6 @@ import type {
  * call in Vanessa. Every agent (Modules 7-12) calls `executeAgent()`
  * with its prompt ID, input context, and output Zod schema — and gets
  * back a fully validated, audited, cost-tracked `AIResult<T>`.
- *
- * What this function does, in order:
- * 1. Looks up the prompt in the registry (hard error if unregistered).
- * 2. Checks the per-user rate limit (returns RATE_LIMIT error if full).
- * 3. Builds the audit record (started_at, input hash).
- * 4. Calls Claude via the transport layer (retry + timeout built in).
- * 5. Parses the raw response text into JSON (repair attempts for fences).
- * 6. Validates the parsed JSON against the agent's Zod schema.
- * 7. Extracts a confidence value if the schema has one.
- * 8. Builds the provenance metadata (DL-002's ai_confidence_meta shape).
- * 9. Records the audit trail (ai_requests row).
- * 10. Releases the rate-limit slot.
- * 11. Returns AIResult<T> to the caller.
- *
- * If any step fails, the audit record is still written with the failure
- * status, the rate-limit slot is still released, and the caller gets a
- * typed error they can surface to the user — nothing is silently lost.
  */
 
 export interface ExecuteAgentParams<T> {
@@ -72,7 +56,7 @@ export async function executeAgent<T>(
   const maxTokens = params.maxTokensOverride ?? prompt.maxTokens;
   const startedAt = Date.now();
 
-  // Rate limit check
+  // Concurrency rate limit check
   if (!canAcquire(params.userId)) {
     const audit = buildAuditRecord({
       agent: prompt.id,
@@ -101,6 +85,42 @@ export async function executeAgent<T>(
       refs: params.refs,
     });
     await writeAuditRecord(params.userId, audit);
+    return { data: null, raw: "", audit, meta: null };
+  }
+
+  let quotaConsumed = false;
+  let supabaseForQuota: Awaited<ReturnType<typeof createClient>> | null = null;
+  try {
+    supabaseForQuota = await createClient();
+    const quota = await consumeAiActionQuota(supabaseForQuota, params.userId, 1);
+    if (!quota.allowed) {
+      release(params.userId);
+      const audit = buildAuditRecord({
+        agent: prompt.id,
+        promptVersion: prompt.version,
+        model,
+        temperature,
+        status: "rate_limited",
+        errorMessage: quota.error ?? "Monthly AI action allowance reached.",
+        executionMs: Date.now() - startedAt,
+        refs: params.refs,
+      });
+      await writeAuditRecord(params.userId, audit);
+      return { data: null, raw: "", audit, meta: null };
+    }
+    quotaConsumed = true;
+  } catch {
+    release(params.userId);
+    const audit = buildAuditRecord({
+      agent: prompt.id,
+      promptVersion: prompt.version,
+      model,
+      temperature,
+      status: "rate_limited",
+      errorMessage: "Unable to verify workspace AI quota.",
+      executionMs: Date.now() - startedAt,
+      refs: params.refs,
+    });
     return { data: null, raw: "", audit, meta: null };
   }
 
@@ -164,6 +184,10 @@ export async function executeAgent<T>(
     errorMessage = errMsg;
   } finally {
     release(params.userId);
+  }
+
+  if (quotaConsumed && supabaseForQuota && (status === "api_error" || status === "timeout")) {
+    await refundAiActionQuota(supabaseForQuota, params.userId, 1);
   }
 
   const executionMs = Date.now() - startedAt;

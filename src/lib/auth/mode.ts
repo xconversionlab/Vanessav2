@@ -7,21 +7,45 @@ export function isPrivateOwnerMode(): boolean {
 }
 
 export function isSignupEnabled(): boolean {
-  return !isPrivateOwnerMode() && process.env.VANESSA_ALLOW_SIGNUP === "true";
+  return !isPrivateOwnerMode() && process.env.VANESSA_ALLOW_SIGNUP !== "false";
 }
 
 export function isWorkspaceUserAllowed(user: { email?: string | null }): boolean {
   return isPrivateOwnerMode() || user.email?.trim().toLowerCase() !== LEGACY_OWNER_EMAIL;
 }
 
-/** Only the operator-configured origin may receive authentication callbacks. */
+/** Only the operator-configured origin (or trusted HTTPS deployment origin) may receive authentication callbacks. */
 export function getPublicAppOrigin(): string | null {
-  try {
-    const url = new URL(process.env.VANESSA_APP_URL ?? "");
-    if (url.username || url.password || (url.protocol !== "https:" &&
-      !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)))) return null;
-    return url.origin;
-  } catch {
-    return null;
+  const raw = process.env.VANESSA_APP_URL;
+  if (raw && raw.trim().length > 0) {
+    try {
+      const url = new URL(raw);
+      if (
+        url.username ||
+        url.password ||
+        (url.protocol !== "https:" &&
+          !(url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname)))
+      ) {
+        return null;
+      }
+      return url.origin;
+    } catch {
+      return null;
+    }
   }
+
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  if (vercelHost && vercelHost.trim().length > 0) {
+    try {
+      return new URL(`https://${vercelHost.trim()}`).origin;
+    } catch {
+      return null;
+    }
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    return "http://localhost:3000";
+  }
+
+  return null;
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
+import { hasFeature } from "@/lib/billing/plans";
 import { getEmailTemplates } from "@/actions/email";
 import { EmailComposer } from "@/components/email/email-composer";
 import { ComposeTargetPicker } from "@/components/email/compose-target-picker";
@@ -67,7 +69,10 @@ export default async function ComposeEmailPage({
     contact = contactRow;
   }
 
-  const templatesResult = await getEmailTemplates();
+  const [templatesResult, entitlements] = await Promise.all([
+    getEmailTemplates(),
+    getWorkspaceEntitlements(supabase, user.id, user.email ?? ""),
+  ]);
   const templates = templatesResult.success ? templatesResult.data : [];
 
   return (
@@ -83,6 +88,9 @@ export default async function ComposeEmailPage({
         contactEmail={contact?.email ?? null}
         contactName={contact ? `${contact.first_name} ${contact.last_name ?? ""}`.trim() : null}
         templates={templates}
+        canAiEmailAssist={hasFeature(entitlements, "ai_email_assist")}
+        canEmailAutomation={hasFeature(entitlements, "email_automation")}
+        planName={entitlements.planName}
       />
     </div>
   );

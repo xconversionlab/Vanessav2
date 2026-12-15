@@ -4,16 +4,18 @@ import { getPublicAppOrigin, isPrivateOwnerMode, isSignupEnabled, isWorkspaceUse
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Vanessa commercial/private access boundaries", () => {
-  it("defaults to login-required mode and closed registration", () => {
+  it("defaults to commercial SaaS mode with open registration", () => {
     vi.stubEnv("VANESSA_PRIVATE_OWNER_MODE", undefined);
     vi.stubEnv("VANESSA_ALLOW_SIGNUP", undefined);
     expect(isPrivateOwnerMode()).toBe(false);
-    expect(isSignupEnabled()).toBe(false);
+    expect(isSignupEnabled()).toBe(true);
     expect(isWorkspaceUserAllowed({ email: "OWNER@VANESSA.LOCAL" })).toBe(false);
     expect(isWorkspaceUserAllowed({ email: "sales@example.com" })).toBe(true);
   });
-  it("enables individual signup only by explicit commercial opt-in", () => {
+  it("allows disabling signup explicitly and disables signup in private owner mode", () => {
     vi.stubEnv("VANESSA_PRIVATE_OWNER_MODE", "false");
+    vi.stubEnv("VANESSA_ALLOW_SIGNUP", "false");
+    expect(isSignupEnabled()).toBe(false);
     vi.stubEnv("VANESSA_ALLOW_SIGNUP", "true");
     expect(isSignupEnabled()).toBe(true);
     vi.stubEnv("VANESSA_PRIVATE_OWNER_MODE", "true");

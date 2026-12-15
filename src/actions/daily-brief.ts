@@ -9,6 +9,7 @@ import { dailyBriefResultSchema, type DailyBriefResult } from "@/lib/ai/schemas/
 import { getCommandCenterData } from "@/actions/search";
 import { getLeadIntelligenceDashboard } from "@/actions/lead-intelligence";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
+import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
 import type { Database } from "@/types/database";
 
 export type DailyBrief = Database["public"]["Tables"]["daily_briefs"]["Row"];
@@ -51,6 +52,11 @@ export async function generateDailyBrief(): Promise<ActionResult<DailyBrief>> {
     return fail("Workspace session unavailable", "UNAUTHORIZED");
   }
   const { supabase, user } = auth;
+
+  const gate = await requireFeatureEntitlement(supabase, user.id, "ai_daily_brief");
+  if (!gate.allowed) {
+    return fail(gate.error, "PLAN_UPGRADE_REQUIRED");
+  }
 
   // Reuse Command Center + Lead Intelligence — not duplicated queries.
   const [commandCenterResult, leadsResult, statsData] = await Promise.all([

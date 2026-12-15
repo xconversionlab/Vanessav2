@@ -120,11 +120,40 @@ KNOWN_FUNCTIONS = """      search_interactions: {
       count_emails_sent_today: {
         Args: { check_user_id: string }
         Returns: number
+      }
+      provision_user_workspace: {
+        Args: { p_user_id: string; p_email: string; p_full_name?: string | null }
+        Returns: string
+      }
+      consume_ai_action: {
+        Args: { p_user_id: string; p_amount?: number }
+        Returns: {
+          allowed: boolean
+          actions_used: number
+          monthly_allowance: number
+          plan_id: string
+          period_start: string
+          period_end: string
+        }[]
+      }
+      refund_ai_action: {
+        Args: { p_user_id: string; p_amount?: number }
+        Returns: undefined
+      }
+      reset_monthly_ai_quotas: {
+        Args: Record<string, never>
+        Returns: number
+      }
+      check_rate_limit: {
+        Args: { p_key: string; p_max_attempts: number; p_window_seconds: number }
+        Returns: boolean
       }"""
 
 KNOWN_FUNCTION_NAMES = {
     "search_interactions", "universal_search", "match_companies_by_name",
     "match_contacts_by_name", "count_emails_sent_today",
+    "provision_user_workspace", "consume_ai_action", "refund_ai_action",
+    "reset_monthly_ai_quotas", "check_rate_limit",
 }
 
 # Trigger functions and extension-provided functions are never part of

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { getContacts } from "@/actions/contacts";
+import { requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
 import { ContactCard } from "@/components/contacts/contact-card";
 import { ContactFilters } from "@/components/contacts/contact-filters";
 import { Button } from "@/components/ui/button";
@@ -56,15 +58,33 @@ async function ContactList({
   );
 }
 
-export default function ContactsPage({
+export default async function ContactsPage({
   searchParams,
 }: {
   searchParams: Promise<{ search?: string; role?: string }>;
 }) {
+  const auth = await requireAuthenticatedUser();
+  const entitlements = auth
+    ? await getWorkspaceEntitlements(auth.supabase, auth.user.id, auth.user.email ?? "")
+    : null;
+
+  const atContactLimit =
+    entitlements &&
+    entitlements.maxContacts !== null &&
+    entitlements.usage.contactsCount >= entitlements.maxContacts;
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-text-primary">Contacts</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-bold text-text-primary">Contacts</h1>
+          {entitlements && (
+            <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-text-secondary">
+              {entitlements.usage.contactsCount}
+              {entitlements.maxContacts !== null ? ` / ${entitlements.maxContacts}` : ""} active
+            </span>
+          )}
+        </div>
         <Link href="/contacts/new">
           <Button size="sm">
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -72,6 +92,18 @@ export default function ContactsPage({
           </Button>
         </Link>
       </div>
+
+      {atContactLimit && entitlements && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-[#F8E7D1]/50 px-4 py-3 text-xs text-text-primary">
+          <span>
+            You&apos;ve reached your {entitlements.planName} limit of{" "}
+            <strong>{entitlements.maxContacts}</strong> active contacts.
+          </span>
+          <Link href="/settings/billing" className="font-semibold text-accent-primary hover:underline">
+            View upgrade options →
+          </Link>
+        </div>
+      )}
 
       <div className="mb-6">
         <Suspense>
