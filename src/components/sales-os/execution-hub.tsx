@@ -13,6 +13,7 @@ import {
 import { updateActionItemStatus } from "@/actions/search";
 import { updatePromiseStatus } from "@/actions/memory";
 import { COMMON_TIMEZONES, formatDateRegional, formatDateTimeRegional } from "@/lib/intl/format";
+import { meetingInstant, meetingLocalTime } from "@/lib/intl/meeting-time";
 import { MEETING_TYPE_LABELS } from "@/types/sales-os";
 
 type ExecutionTab = "meetings" | "tasks" | "promises";
@@ -47,7 +48,7 @@ export function ExecutionHub({
   const [meetingType, setMeetingType] = useState("discovery");
   const [meetingStartsAt, setMeetingStartsAt] = useState(() => {
     const d = new Date(Date.now() + 24 * 3600_000);
-    return d.toISOString().slice(0, 16);
+    return meetingLocalTime(d, defaultTimezone || "UTC");
   });
   const [meetingTimezone, setMeetingTimezone] = useState(defaultTimezone || "UTC");
   const [meetingLink, setMeetingLink] = useState("");
@@ -68,7 +69,9 @@ export function ExecutionHub({
     e.preventDefault();
     setErrorMsg(null);
     startTransition(async () => {
-      const isoStart = new Date(meetingStartsAt).toISOString();
+      let isoStart: string;
+      try { isoStart = meetingInstant(meetingStartsAt, meetingTimezone); }
+      catch (err) { setErrorMsg(err instanceof Error ? err.message : "Invalid meeting time"); return; }
       const res = await createMeeting({
         title: meetingTitle,
         meeting_type: meetingType,

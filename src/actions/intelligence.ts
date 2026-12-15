@@ -808,6 +808,9 @@ export async function getMultiCurrencyReports(
       .eq("status", "fulfilled"),
   ]);
 
+  if ([dealsRes, stagesRes, companiesCountRes, customersCountRes, contactsCountRes, meetingsCountRes, emailsRes, tasksCountRes, promisesCountRes].some((result) => result.error)) {
+    return fail("Couldn’t load complete report data. Please try again.", "DATABASE_ERROR");
+  }
   const allDeals = dealsRes.data ?? [];
   const filteredDeals =
     currencyFilter && currencyFilter !== "ALL"

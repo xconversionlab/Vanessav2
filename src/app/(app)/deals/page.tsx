@@ -57,6 +57,8 @@ export default async function DealsPage({
       .order("first_name", { ascending: true })
       .limit(200),
   ]);
+  if (!pipelinesRes.success || !dealsRes.success || !catalogRes.success || companiesRes.error || contactsRes.error) return <div role="alert" className="mx-auto max-w-6xl px-4 py-8 text-sm text-danger">Couldn’t load the deals workspace. Refresh to try again.</div>;
+
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 md:px-6">

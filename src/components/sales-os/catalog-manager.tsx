@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Package, Plus, Trash2, Search } from "lucide-react";
-import { createCatalogItem, deleteCatalogItem } from "@/actions/catalog";
+import { Package, Plus, Trash2, Search, Pencil } from "lucide-react";
+import { createCatalogItem, deleteCatalogItem, updateCatalogItem } from "@/actions/catalog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,7 @@ interface CatalogManagerProps {
 
 export function CatalogManager({ initialItems, defaultCurrency }: CatalogManagerProps) {
   const [items, setItems] = useState<CatalogItem[]>(initialItems);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(initialItems.length === 0);
   const [isPending, startTransition] = useTransition();
@@ -46,11 +47,26 @@ export function CatalogManager({ initialItems, defaultCurrency }: CatalogManager
     );
   });
 
+  function resetForm() {
+    setEditingId(null); setName(""); setSku(""); setItemType("service");
+    setCategory(""); setUnitPrice("0"); setCurrency(defaultCurrency || "USD");
+    setBillingInterval("one_time"); setDescription(""); setTargetSegments(""); setKeyBenefits("");
+    setError(null);
+  }
+
+  function handleEdit(item: CatalogItem) {
+    setEditingId(item.id); setName(item.name); setSku(item.sku ?? "");
+    setItemType(item.item_type); setCategory(item.category ?? ""); setUnitPrice(String(item.unit_price));
+    setCurrency(item.currency); setBillingInterval(item.billing_interval);
+    setDescription(item.description ?? ""); setTargetSegments((item.target_segments ?? []).join(", "));
+    setKeyBenefits((item.key_benefits ?? []).join("\n")); setError(null); setShowForm(true);
+  }
+
   function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const res = await createCatalogItem({
+      const payload = {
         name,
         sku,
         item_type: itemType,
@@ -67,16 +83,11 @@ export function CatalogManager({ initialItems, defaultCurrency }: CatalogManager
           .split("\n")
           .map((s) => s.trim())
           .filter(Boolean),
-      });
+      };
+      const res = editingId ? await updateCatalogItem(editingId, payload) : await createCatalogItem(payload);
       if (res.success) {
-        setItems((prev) => [res.data, ...prev]);
-        setName("");
-        setSku("");
-        setCategory("");
-        setUnitPrice("0");
-        setDescription("");
-        setTargetSegments("");
-        setKeyBenefits("");
+        setItems((prev) => editingId ? prev.map((item) => item.id === editingId ? res.data : item) : [res.data, ...prev]);
+        resetForm();
         setShowForm(false);
       } else {
         setError(res.error);
@@ -85,11 +96,13 @@ export function CatalogManager({ initialItems, defaultCurrency }: CatalogManager
   }
 
   function handleArchive(id: string) {
+    setError(null);
     startTransition(async () => {
       const res = await deleteCatalogItem(id);
       if (res.success) {
         setItems((prev) => prev.filter((item) => item.id !== id));
-      }
+        if (editingId === id) { resetForm(); setShowForm(false); }
+      } else { setError(res.error); }
     });
   }
 
@@ -106,12 +119,13 @@ export function CatalogManager({ initialItems, defaultCurrency }: CatalogManager
           />
         </div>
 
-        <Button type="button" onClick={() => setShowForm((v) => !v)}>
+        <Button type="button" disabled={isPending} onClick={() => { resetForm(); setShowForm((v) => !v); }}>
           <Plus className="h-4 w-4" />
           {showForm ? "Close Form" : "Add Product or Service"}
         </Button>
       </div>
 
+      {!showForm && error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {showForm && (
         <form
           onSubmit={handleCreate}
@@ -119,7 +133,7 @@ export function CatalogManager({ initialItems, defaultCurrency }: CatalogManager
         >
           <div className="flex items-center justify-between border-b border-border pb-3">
             <h2 className="text-base font-semibold text-text-primary">
-              New Catalogue Offering
+              {editingId ? "Edit Catalogue Offering" : "New Catalogue Offering"}
             </h2>
           </div>
 
@@ -325,13 +339,18 @@ export function CatalogManager({ initialItems, defaultCurrency }: CatalogManager
                     ? `For: ${item.target_segments.join(", ")}`
                     : "All buyer segments"}
                 </span>
+                <div className="flex gap-3">
+                <button type="button" disabled={isPending} onClick={() => handleEdit(item)} className="inline-flex items-center gap-1 hover:text-text-primary">
+                  <Pencil className="h-3.5 w-3.5" /> Edit
+                </button>
                 <button
-                  type="button"
+                  type="button" disabled={isPending}
                   onClick={() => handleArchive(item.id)}
                   className="inline-flex items-center gap-1 text-text-secondary hover:text-danger"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Archive
                 </button>
+                </div>
               </div>
             </div>
           ))}

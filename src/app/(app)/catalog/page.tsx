@@ -19,6 +19,8 @@ export default async function CatalogPage() {
     getBusinessProfile(),
     auth ? getWorkspaceEntitlements(auth.supabase, auth.user.id) : Promise.resolve(null),
   ]);
+  if (!catalogRes.success) return <div role="alert" className="mx-auto max-w-6xl px-4 py-8 text-sm text-danger">Couldn’t load the catalogue. Refresh to try again.</div>;
+
 
   const canExport = entitlements ? hasFeature(entitlements, "csv_export") : false;
 

@@ -50,6 +50,8 @@ export default async function ActivitiesPage({
       .order("updated_at", { ascending: false })
       .limit(100),
   ]);
+  if (!hubRes.success || companiesRes.error || contactsRes.error || dealsRes.error) return <div role="alert" className="mx-auto max-w-6xl px-4 py-8 text-sm text-danger">Couldn’t load activities or related records. Refresh to try again.</div>;
+
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 md:px-6">

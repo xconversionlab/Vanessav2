@@ -25,6 +25,8 @@ export default async function PipelinesPage() {
     getPipelines(),
     getWorkspaceEntitlements(supabase, user.id),
   ]);
+  if (!pipelinesRes.success) return <div role="alert" className="mx-auto max-w-6xl px-4 py-8 text-sm text-danger">Couldn’t load pipelines. Refresh to try again.</div>;
+
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 md:px-6">

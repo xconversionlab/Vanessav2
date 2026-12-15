@@ -86,6 +86,7 @@ export async function getExecutionHubData(): Promise<ActionResult<ExecutionHubDa
       supabase.from("deals").select("id, title").eq("user_id", user.id),
     ]);
 
+  if ([meetingsRes, tasksRes, promisesRes, companiesRes, contactsRes, dealsRes].some((result) => result.error)) return fail("Couldn’t load complete activity data.", "DATABASE_ERROR");
   const companyNames = new Map((companiesRes.data ?? []).map((c) => [c.id, c.name]));
   const contactNames = new Map(
     (contactsRes.data ?? []).map((c) => [
@@ -142,6 +143,8 @@ export async function createMeeting(input: unknown): Promise<ActionResult<Meetin
   const { supabase, user } = auth;
 
   const d = parsed.data;
+  try { new Intl.DateTimeFormat("en", { timeZone: d.timezone }); } catch { return fail("Invalid meeting timezone.", "VALIDATION_ERROR"); }
+  if (!Number.isFinite(Date.parse(d.starts_at)) || (d.ends_at && (!Number.isFinite(Date.parse(d.ends_at)) || Date.parse(d.ends_at) <= Date.parse(d.starts_at)))) return fail("Invalid meeting start or end time.", "VALIDATION_ERROR");
   const { data, error } = await supabase
     .from("meetings")
     .insert({

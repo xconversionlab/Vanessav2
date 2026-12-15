@@ -125,18 +125,20 @@ export async function getPipelines(): Promise<ActionResult<PipelineWithStages[]>
 
   // Ensure every user has 1 default customizable pipeline on first visit (Free included!).
   if (!pipelines || pipelines.length === 0) {
-    await supabase.rpc("provision_default_pipeline", { p_user_id: user.id });
+    const provision = await supabase.rpc("provision_default_pipeline", { p_user_id: user.id });
+    if (provision.error) return fail("Couldn’t initialize the default pipeline.", "DATABASE_ERROR");
     const retry = await supabase
       .from("sales_pipelines")
       .select("*")
       .eq("user_id", user.id)
       .eq("is_active", true)
       .order("sort_order", { ascending: true });
+    if (retry.error) return fail("Couldn’t reload pipelines.", "DATABASE_ERROR");
     pipelines = retry.data ?? [];
   }
 
   const pipelineIds = (pipelines ?? []).map((p) => p.id);
-  const { data: stages } =
+  const { data: stages, error: stageError } =
     pipelineIds.length > 0
       ? await supabase
           .from("pipeline_stages")
@@ -144,7 +146,8 @@ export async function getPipelines(): Promise<ActionResult<PipelineWithStages[]>
           .eq("user_id", user.id)
           .in("pipeline_id", pipelineIds)
           .order("sort_order", { ascending: true })
-      : { data: [] as PipelineStage[] };
+      : { data: [] as PipelineStage[], error: null };
+  if (stageError) return fail("Couldn’t load pipeline stages.", "DATABASE_ERROR");
 
   const stagesByPipeline = new Map<string, PipelineStage[]>();
   for (const s of stages ?? []) {
@@ -173,12 +176,13 @@ export async function createPipeline(input: unknown): Promise<ActionResult<Pipel
   }
   const { supabase, user } = auth;
 
-  const { count: existingCount } = await supabase
+  const { count: existingCount, error: countError } = await supabase
     .from("sales_pipelines")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id)
     .eq("is_active", true);
 
+  if (countError) return fail("Couldn’t check pipeline limit.", "DATABASE_ERROR");
   if ((existingCount ?? 0) >= 1) {
     const gate = await requireFeatureEntitlement(supabase, user.id, "multi_pipeline");
     if (!gate.allowed) {
@@ -238,7 +242,8 @@ export async function createPipeline(input: unknown): Promise<ActionResult<Pipel
     .order("sort_order", { ascending: true });
 
   if (stageErr) {
-    return fail("Pipeline created, but failed to initialize stages.", "DATABASE_ERROR");
+    await supabase.from("sales_pipelines").update({ is_active: false }).eq("id", pipeline.id).eq("user_id", user.id);
+    return fail("Couldn’t initialize pipeline stages. Please try again.", "DATABASE_ERROR");
   }
 
   revalidatePath("/pipelines");
@@ -473,6 +478,9 @@ export async function createDeal(input: unknown): Promise<ActionResult<Deal>> {
 
   const status = stage.is_won ? "won" : stage.is_lost ? "lost" : "open";
   const nowIso = new Date().toISOString();
+  if (d.catalog_items?.some((item) => item.currency !== d.currency)) {
+    return fail("All line items must use the deal currency.", "VALIDATION_ERROR");
+  }
   const computedAmount =
     d.catalog_items && d.catalog_items.length > 0 && d.amount === 0
       ? d.catalog_items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0)
@@ -509,7 +517,7 @@ export async function createDeal(input: unknown): Promise<ActionResult<Deal>> {
   }
 
   if (d.catalog_items && d.catalog_items.length > 0) {
-    await supabase.from("deal_items").insert(
+    const { error: itemError } = await supabase.from("deal_items").insert(
       d.catalog_items.map((item) => ({
         user_id: user.id,
         deal_id: deal.id,
@@ -520,8 +528,13 @@ export async function createDeal(input: unknown): Promise<ActionResult<Deal>> {
         currency: item.currency,
       }))
     );
+    if (itemError) {
+      await supabase.from("deals").update({ is_active: false }).eq("id", deal.id).eq("user_id", user.id);
+      return fail("Couldn’t save deal line items. Please try again.", "DATABASE_ERROR");
+    }
   }
 
+  revalidatePath("/reports");
   revalidatePath("/deals");
   revalidatePath("/pipelines");
   revalidatePath("/dashboard");
@@ -581,6 +594,7 @@ export async function moveDealStage(input: unknown): Promise<ActionResult<Deal>>
   revalidatePath("/pipelines");
   revalidatePath("/dashboard");
   revalidatePath("/reports");
+  revalidatePath(`/deals/${deal.id}`);
   return ok(updated);
 }
 
@@ -596,7 +610,13 @@ export async function updateDeal(id: string, input: unknown): Promise<ActionResu
   if (!auth) return fail("Workspace session unavailable", "UNAUTHORIZED");
   const { supabase, user } = auth;
 
-  const { catalog_items: _items, custom_fields, ...rest } = parsed.data;
+  const { catalog_items, pipeline_id, stage_id, custom_fields, ...rest } = parsed.data;
+  if (catalog_items !== undefined || pipeline_id !== undefined || stage_id !== undefined) return fail("Use the pipeline stage action to move deals; line items cannot be changed here.", "VALIDATION_ERROR");
+  if (rest.currency) {
+    const { data: items, error: itemError } = await supabase.from("deal_items").select("currency").eq("deal_id", parsedId.data).eq("user_id", user.id);
+    if (itemError) return fail("Couldn’t verify line item currencies.", "DATABASE_ERROR");
+    if (items?.some((item) => item.currency !== rest.currency)) return fail("The deal currency must match its existing line items.", "VALIDATION_ERROR");
+  }
   const { data, error } = await supabase
     .from("deals")
     .update({
@@ -612,6 +632,9 @@ export async function updateDeal(id: string, input: unknown): Promise<ActionResu
 
   revalidatePath("/deals");
   revalidatePath(`/deals/${parsedId.data}`);
+  revalidatePath("/pipelines");
+  revalidatePath("/reports");
+  revalidatePath("/dashboard");
   return ok(data);
 }
 

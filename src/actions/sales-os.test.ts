@@ -365,7 +365,7 @@ describe("Vanessa Universal Sales OS actions, entitlements, and security", () =>
   });
 
   it("creates and updates multi-currency Products & Services Catalogue items", async () => {
-    const { createCatalogItem, deleteCatalogItem } = await import("@/actions/catalog");
+    const { createCatalogItem, updateCatalogItem, deleteCatalogItem } = await import("@/actions/catalog");
     const created = await createCatalogItem({
       name: "Bespoke Lighting Audit",
       item_type: "service",
@@ -383,6 +383,8 @@ describe("Vanessa Universal Sales OS actions, entitlements, and security", () =>
       expect(created.data.currency).toBe("GBP");
     }
 
+    const edited = await updateCatalogItem(UUIDS.catalog, { name: "Updated offering", unit_price: 2000 });
+    expect(edited.success).toBe(true);
     const archived = await deleteCatalogItem(UUIDS.catalog);
     expect(archived.success).toBe(true);
   });
@@ -418,6 +420,11 @@ describe("Vanessa Universal Sales OS actions, entitlements, and security", () =>
     });
     expect(b2cDeal.success).toBe(true);
 
+    const invalidCurrency = await createDeal({
+      pipeline_id: UUIDS.pipeline, stage_id: UUIDS.stageOpen, title: "Mixed currency deal",
+      amount: 0, currency: "EUR", catalog_items: [{ item_name: "Service", quantity: 1, unit_price: 100, currency: "GBP" }],
+    });
+    expect(invalidCurrency.success).toBe(false);
     // Move deal stage to Closed Won persists stage + probability + status
     const moved = await moveDealStage({
       dealId: UUIDS.deal,

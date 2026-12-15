@@ -11,7 +11,8 @@
     "types:generate": "python3 scripts/generate-database-types.py",
     "types:check-drift": "./scripts/check-types-drift.sh",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prebuild": "npm test"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

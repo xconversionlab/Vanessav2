@@ -289,11 +289,16 @@ export async function executeImport(
   const entityType = entityTypeInput ?? parseEntityType(importRow.entity_type);
   const rawRows = importRow.parsed_rows as Record<string, string>[];
 
-  await supabase
-    .from("lead_imports")
+  if (entityType === "companies" && !columnMappingSchema.safeParse(mappingInput).success) return fail("Invalid column mapping.", "VALIDATION_ERROR");
+  const claim = await supabase.from("lead_imports")
     .update({ status: "processing", entity_type: entityType })
-    .eq("id", parsedId.data)
-    .eq("user_id", user.id);
+    .eq("id", parsedId.data).eq("user_id", user.id).eq("status", "pending").select("id").maybeSingle();
+  if (claim.error) return fail("Couldn’t start this import.", "DATABASE_ERROR");
+  if (!claim.data) return fail("This import has already started or completed.", "VALIDATION_ERROR");
+  const claimedId = parsedId.data;
+  async function releaseImport() {
+    await supabase.from("lead_imports").update({ status: "pending" }).eq("id", claimedId).eq("user_id", user.id).eq("status", "processing");
+  }
 
   const errors: ImportRowError[] = [];
   let imported = 0;
@@ -594,6 +599,7 @@ export async function executeImport(
 
       const defaultPipeline = pipelines?.[0];
       if (!defaultPipeline) {
+        await releaseImport();
         return fail("Create a pipeline before importing deals.", "VALIDATION_ERROR");
       }
 
@@ -605,6 +611,7 @@ export async function executeImport(
 
       const firstStage = stages?.[0];
       if (!firstStage) {
+        await releaseImport();
         return fail("Pipeline has no stages.", "VALIDATION_ERROR");
       }
 

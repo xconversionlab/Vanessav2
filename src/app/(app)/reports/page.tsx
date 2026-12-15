@@ -26,6 +26,8 @@ export default async function ReportsPage() {
     getWorkspaceEntitlements(supabase, user.id),
     supabase.from("deals").select("currency").eq("user_id", user.id).eq("is_active", true),
   ]);
+  if (!reportsRes.success || dealCurrenciesRes.error) return <div role="alert" className="mx-auto max-w-6xl px-4 py-8 text-sm text-danger">Couldn’t load complete reports. Refresh to try again.</div>;
+
 
   const availableCurrencies = Array.from(
     new Set((dealCurrenciesRes.data ?? []).map((d) => d.currency.toUpperCase()))
