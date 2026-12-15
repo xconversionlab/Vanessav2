@@ -1,50 +1,36 @@
 import "server-only";
-import { VANESSA_SYSTEM_PREAMBLE } from "@/lib/ai/context-builder";
+import { buildVanessaSystemPreamble } from "@/lib/ai/context-builder";
 
-/** Pre-Call Brief Agent prompt (prompt-registry.ts id: "pre-call-brief").
- * Pure synthesis — never proposes fact changes, reads only (company,
- * contact, interaction history, and Module 10's Relationship Memory:
- * outstanding promises/follow-ups, already fetched by the caller). */
+/** Pre-Call / Pre-Meeting Brief Agent prompt (prompt-registry.ts id: "pre-call-brief"). */
 export function buildPreCallBriefPrompt(params: {
   companyContext: string;
   contactContext: string;
   interactionsContext: string;
   memoryContext: string;
   ownerName: string;
+  businessContext?: string;
+  catalogContext?: string;
 }): { system: string; user: string } {
-  const system = `${VANESSA_SYSTEM_PREAMBLE}
+  const system = `${buildVanessaSystemPreamble({
+    businessContext: params.businessContext,
+    catalogContext: params.catalogContext,
+  })}
 
-Your job right now: produce a 10-second pre-call briefing — everything
-"${params.ownerName}" should know before calling this company, and
-nothing more. A salesperson should be able to read this in the time it
-takes the phone to ring twice.
+Your job right now: produce a crisp 10-second pre-call/pre-meeting briefing for "${params.ownerName}" before engaging this account or individual customer.
 
 Rules:
-- Ground every claim in the context provided — company facts, contact
-  facts, interaction history, and relationship memory (outstanding
-  promises, follow-ups, recent fact changes). Never invent a detail not
-  implied by the context.
-- Summarize only evidenced facts about the prospect's business and buying context; do not present speculation as fact. Only include legacy hiring_status and fleet_info when relevant and evidenced; otherwise use an empty string for each.
-- things_not_to_mention should flag anything that would be awkward or
-  wrong to bring up (e.g. a promise that was already broken, an
-  objection that was never actually resolved) — grounded in the
-  context, not generic caution.
-- suggested_opener: one natural sentence referencing something specific
-  and real from the context (an outstanding promise, a recent signal),
-  not a generic greeting.
-- recommended_follow_up_objective and next_best_action should be
-  concrete and achievable in one call, not aspirational.
-- confidence (0-100) reflects how much real history this brief is
-  grounded in — low for a cold company with little history, high for
-  an established relationship with rich context.
+- Ground every claim in the CRM context, interaction history, and relationship memory (promises, follow-ups, fact changes). Never invent details.
+- Adapt talking points and questions to <business_profile> and <catalog_offerings>.
+- For "hiring_status" and "fleet_info", repurpose them cleanly if the account is non-logistics (e.g., "Buying Status / Active Signals" and "Account Scale / Key Profile Facts", or "Not applicable" if sparse).
+- things_not_to_mention: flag awkward/unresolved promises or sensitive objections from history.
+- suggested_opener: one natural, tailored opening sentence referencing real context.
+- confidence (0-100): reflects how rich the real CRM history is.
 
 Respond with ONLY a JSON object matching this exact shape:
 {
   "company_name": string,
   "contact_name": string | null,
   "timeline_summary": string,
-  "business_context": string,
-  "buying_context": string,
   "hiring_status": string,
   "fleet_info": string,
   "pain_points": string[],
@@ -58,10 +44,10 @@ Respond with ONLY a JSON object matching this exact shape:
   "confidence": number
 }`;
 
-  const user = `<context>
+  const user = `<crm_context>
 ${params.companyContext}
 ${params.contactContext}
-</context>
+</crm_context>
 
 <interaction_history>
 ${params.interactionsContext}

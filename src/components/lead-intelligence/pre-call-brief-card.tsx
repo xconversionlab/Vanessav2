@@ -34,10 +34,8 @@ export function PreCallBriefCard({ brief }: { brief: PreCallBriefResult }) {
             <p className="text-xs text-text-secondary">Relationship timeline</p>
             <p className="text-sm text-text-primary">{brief.timeline_summary}</p>
           </div>
-          {brief.business_context && <div><p className="text-xs text-text-secondary">Business context</p><p className="text-sm text-text-primary">{brief.business_context}</p></div>}
-          {brief.buying_context && <div><p className="text-xs text-text-secondary">Buying context</p><p className="text-sm text-text-primary">{brief.buying_context}</p></div>}
-          {brief.hiring_status && <div><p className="text-xs text-text-secondary">Hiring status</p><p className="text-sm text-text-primary">{brief.hiring_status}</p></div>}
-          {brief.fleet_info && <div><p className="text-xs text-text-secondary">Fleet</p><p className="text-sm text-text-primary">{brief.fleet_info}</p></div>}
+          {brief.hiring_status && <div><p className="text-xs text-text-secondary">Buying / Hiring Signals</p><p className="text-sm text-text-primary">{brief.hiring_status}</p></div>}
+          {brief.fleet_info && <div><p className="text-xs text-text-secondary">Account Scale</p><p className="text-sm text-text-primary">{brief.fleet_info}</p></div>}
         </div>
       </section>
 

@@ -11,6 +11,7 @@ import {
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
 import { checkWorkspaceResourceLimit, parseDatabaseLimitError } from "@/lib/billing/entitlements";
 import type { Company, CompanyFilters, CompanyUpdate } from "@/types/company";
+import type { Json } from "@/types/database";
 
 /**
  * Company Server Actions (Module 3). Follows the Server Action Rules in
@@ -57,7 +58,7 @@ export async function getCompanies(
     // universal_search() replaces this with a parameterized RPC.
     const safe = search.replace(/[.,()]/g, "");
     query = query.or(
-      `name.ilike.%${safe}%,city.ilike.%${safe}%,owner_name.ilike.%${safe}%,industry.ilike.%${safe}%`
+      `name.ilike.%${safe}%,city.ilike.%${safe}%,owner_name.ilike.%${safe}%,industry_label.ilike.%${safe}%`
     );
   }
 
@@ -115,9 +116,15 @@ export async function createCompany(input: unknown): Promise<ActionResult<Compan
     return fail(limitCheck.error, "PLAN_LIMIT_EXCEEDED");
   }
 
+  const { custom_fields, ...rest } = parsed.data;
   const { data, error } = await supabase
     .from("companies")
-    .insert({ ...parsed.data, user_id: user.id, stage_changed_at: new Date().toISOString() })
+    .insert({
+      ...rest,
+      ...(custom_fields ? { custom_fields: custom_fields as Json } : {}),
+      user_id: user.id,
+      stage_changed_at: new Date().toISOString(),
+    })
     .select("*")
     .single();
 
@@ -156,7 +163,11 @@ export async function updateCompany(
   // Track a stage change timestamp whenever lead_stage actually moves —
   // the company timeline (Module 7+) relies on stage_changed_at to show
   // "moved to Qualified 3 days ago" style entries.
-  const updatePayload: CompanyUpdate = { ...parsed.data };
+  const { custom_fields, ...rest } = parsed.data;
+  const updatePayload: CompanyUpdate = {
+    ...rest,
+    ...(custom_fields ? { custom_fields: custom_fields as Json } : {}),
+  };
   if (parsed.data.lead_stage) {
     updatePayload.stage_changed_at = new Date().toISOString();
   }

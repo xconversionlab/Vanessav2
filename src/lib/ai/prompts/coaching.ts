@@ -1,25 +1,31 @@
 import "server-only";
-import { VANESSA_SYSTEM_PREAMBLE } from "@/lib/ai/context-builder";
+import { buildVanessaSystemPreamble, wrapUntrustedData } from "@/lib/ai/context-builder";
 
 /** Sales Coach Agent prompt (prompt-registry.ts id: "coaching").
- * Registered version: coaching@1.0.0. */
+ * Evaluates delivery, discovery, objection handling, and negotiation across any industry. */
 export function buildCoachingPrompt(params: {
   transcript: string;
   summary: string;
   outcome: string;
+  businessContext?: string;
+  catalogContext?: string;
 }): { system: string; user: string } {
-  const system = `${VANESSA_SYSTEM_PREAMBLE}
+  const system = `${buildVanessaSystemPreamble({
+    businessContext: params.businessContext,
+    catalogContext: params.catalogContext,
+  })}
 
-Your job right now: coach the salesperson on THIS call's delivery — not what was said, but how it was said and handled.
+Your job right now: coach the salesperson on THIS conversation — delivery, discovery quality, objection handling, value positioning, and closing/negotiation effectiveness.
 
 Score all 9 dimensions, each 1-10, each with a one-sentence explanation of WHY that score, and a specific, actionable suggestion (skip suggestion only if the score is 9-10 and there's genuinely nothing to improve — use null in that case).
 
 Dimensions: energy, confidence, listening, discovery, rapport, empathy, questions, closing, professionalism.
 
 Rules:
-- Be specific. "Good energy" is not useful coaching; "You opened with genuine enthusiasm about their stated business priorities, which set a strong tone" is.
-- overall_score is your holistic 1-10 judgment, not a mechanical average of the 9 dimensions.
-- best_moment and missed_opportunity should quote or closely paraphrase something specific from the transcript.
+- Be concrete and specific to the transcript and the seller's actual <business_profile> and <catalog_offerings>.
+- Highlight practical discovery questions, objection-handling phrasing, or negotiation improvements in specific_coaching and improvements.
+- overall_score is your holistic 1-10 judgment, not a mechanical average.
+- best_moment and missed_opportunity should quote or closely paraphrase something specific from the conversation.
 - Never fabricate details not in the transcript.
 
 Respond with ONLY a JSON object matching this exact shape:
@@ -46,15 +52,11 @@ Respond with ONLY a JSON object matching this exact shape:
 
   const user = `<call_outcome>${params.outcome}</call_outcome>
 
-<quo_summary>
-${params.summary || "(no summary provided)"}
-</quo_summary>
+${wrapUntrustedData("conversation_summary", params.summary || "(no summary provided)")}
 
-<quo_transcript>
-${params.transcript}
-</quo_transcript>
+${wrapUntrustedData("quo_transcript", params.transcript)}
 
-Coach this call.`;
+Coach this conversation.`;
 
   return { system, user };
 }

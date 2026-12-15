@@ -20,6 +20,7 @@ import type {
   ContactUpdate,
 } from "@/types/contact";
 import type { Company } from "@/types/company";
+import type { Json } from "@/types/database";
 
 /**
  * Contact Server Actions (Module 4). Follows the same Server Action
@@ -58,7 +59,7 @@ export async function getContacts(
   }
   const { supabase } = auth;
 
-  const { search, role, companyId, isActive } = parsed.data;
+  const { search, role, companyId, customerKind, isActive } = parsed.data;
 
   let query = supabase
     .from("contacts")
@@ -69,10 +70,19 @@ export async function getContacts(
   query = query.eq("is_active", isActive ?? true);
   if (role) query = query.eq("role", role);
   if (companyId) query = query.eq("primary_company_id", companyId);
+  if (customerKind && customerKind !== "all") {
+    if (customerKind === "individual_customer") {
+      query = query.in("customer_kind", ["individual_customer", "both"]);
+    } else if (customerKind === "contact") {
+      query = query.in("customer_kind", ["contact", "both"]);
+    } else {
+      query = query.eq("customer_kind", customerKind);
+    }
+  }
   if (search) {
     const safe = search.replace(/[.,()]/g, "");
     query = query.or(
-      `first_name.ilike.%${safe}%,last_name.ilike.%${safe}%,title.ilike.%${safe}%`
+      `first_name.ilike.%${safe}%,last_name.ilike.%${safe}%,title.ilike.%${safe}%,email.ilike.%${safe}%,city.ilike.%${safe}%`
     );
   }
 
@@ -193,12 +203,13 @@ export async function createContact(input: unknown): Promise<ActionResult<Contac
     return fail(limitCheck.error, "PLAN_LIMIT_EXCEEDED");
   }
 
-  const { company_id, role_at_company, ...contactFields } = parsed.data;
+  const { company_id, role_at_company, custom_fields, ...contactFields } = parsed.data;
 
   const { data: contact, error } = await supabase
     .from("contacts")
     .insert({
       ...contactFields,
+      ...(custom_fields ? { custom_fields: custom_fields as Json } : {}),
       user_id: user.id,
       primary_company_id: company_id ?? null,
     })
@@ -232,6 +243,7 @@ export async function createContact(input: unknown): Promise<ActionResult<Contac
   }
 
   revalidatePath("/contacts");
+  revalidatePath("/customers");
   return ok(contact);
 }
 
@@ -255,8 +267,11 @@ export async function updateContact(
   }
   const { supabase } = auth;
 
-  const { company_id, role_at_company, ...contactFields } = parsed.data;
-  const updatePayload: ContactUpdate = { ...contactFields };
+  const { company_id, role_at_company, custom_fields, ...contactFields } = parsed.data;
+  const updatePayload: ContactUpdate = {
+    ...contactFields,
+    ...(custom_fields ? { custom_fields: custom_fields as Json } : {}),
+  };
 
   // company_id is only present in the input when the form actually
   // submitted a company selector — undefined means "field not part of

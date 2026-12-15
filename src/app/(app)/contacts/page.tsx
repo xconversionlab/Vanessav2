@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Plus } from "lucide-react";
+import { Download, Lock, Plus, Upload } from "lucide-react";
 import { getContacts } from "@/actions/contacts";
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
+import { hasFeature } from "@/lib/billing/plans";
 import { ContactCard } from "@/components/contacts/contact-card";
 import { ContactFilters } from "@/components/contacts/contact-filters";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,8 @@ export default async function ContactsPage({
     ? await getWorkspaceEntitlements(auth.supabase, auth.user.id, auth.user.email ?? "")
     : null;
 
+  const canImport = entitlements ? hasFeature(entitlements, "bulk_csv_import") : true;
+  const canExport = entitlements ? hasFeature(entitlements, "csv_export") : false;
   const atContactLimit =
     entitlements &&
     entitlements.maxContacts !== null &&
@@ -77,20 +80,47 @@ export default async function ContactsPage({
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold text-text-primary">Contacts</h1>
+          <h1 className="font-serif text-2xl font-semibold text-text-primary">Contacts</h1>
           {entitlements && (
-            <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-text-secondary">
+            <span className="font-mono text-xs text-text-secondary tabular-nums">
               {entitlements.usage.contactsCount}
               {entitlements.maxContacts !== null ? ` / ${entitlements.maxContacts}` : ""} active
             </span>
           )}
         </div>
-        <Link href="/contacts/new">
-          <Button size="sm">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add contact
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {canExport ? (
+            <a href="/api/export?entity=contacts">
+              <Button size="sm" variant="secondary">
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Export CSV
+              </Button>
+            </a>
+          ) : (
+            <Link href="/settings/billing">
+              <Button size="sm" variant="secondary">
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                Export
+              </Button>
+            </Link>
+          )}
+          <Link href="/companies/import">
+            <Button size="sm" variant="secondary">
+              {canImport ? (
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              Import
+            </Button>
+          </Link>
+          <Link href="/contacts/new">
+            <Button size="sm">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add contact
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {atContactLimit && entitlements && (

@@ -21,6 +21,7 @@ import { emailComposerResultSchema } from "@/lib/ai/schemas/email-composer";
 import { buildCompanyContext, buildContactContext, buildInteractionsContext } from "@/lib/ai/context-builder";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
 import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
+import { loadWorkspaceAiContext } from "@/lib/ai/workspace-context";
 import type { Email, EmailUpdate, EmailTemplate, EmailTemplateUpdate, EmailAnalytics } from "@/types/email";
 import type { ProcessQueueResult } from "@/lib/email/queue";
 
@@ -266,6 +267,7 @@ export async function generateEmailDraft(input: unknown): Promise<ActionResult<E
     .limit(5);
 
   const ownerName = getWorkspaceOwnerName(user);
+  const wsAiContext = await loadWorkspaceAiContext(supabase, user.id);
 
   const prompt = buildEmailComposerPrompt({
     emailType: parsed.data.email_type,
@@ -274,6 +276,8 @@ export async function generateEmailDraft(input: unknown): Promise<ActionResult<E
     contactContext: contact ? buildContactContext(contact) : "<contact>None linked</contact>",
     recentInteractionsContext: buildInteractionsContext(recentInteractions ?? []),
     ownerName,
+    businessContext: wsAiContext.businessContext,
+    catalogContext: wsAiContext.catalogContext,
   });
 
   const result = await executeAgent({

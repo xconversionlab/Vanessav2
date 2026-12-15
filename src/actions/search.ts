@@ -82,6 +82,14 @@ export async function universalSearch(input: unknown): Promise<ActionResult<Grou
         return `/companies/${id}`;
       case "contact":
         return `/contacts/${id}`;
+      case "deal":
+        return `/deals/${id}`;
+      case "catalog_item":
+        return "/catalog";
+      case "meeting":
+        return "/activities?tab=meetings";
+      case "playbook":
+        return "/playbooks";
       case "interaction":
       case "coaching":
         return `/coaching/${id}`;

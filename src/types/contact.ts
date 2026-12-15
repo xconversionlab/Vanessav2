@@ -22,24 +22,34 @@ export interface ContactCompanyHistoryEntry extends ContactCompanyLink {
 }
 
 export const CONTACT_ROLE_LABELS: Record<string, string> = {
-  owner: "Owner",
-  recruiter: "Recruiter",
+  owner: "Owner / Founder",
+  executive: "Executive / Director",
+  buyer: "Buyer / Decision Maker",
   operations_manager: "Operations Manager",
-  hr: "HR",
-  dispatcher: "Dispatcher",
+  recruiter: "Talent / Recruiting",
+  hr: "People / HR",
+  dispatcher: "Operations Coordinator",
+  individual_customer: "Individual Consumer",
   other: "Other",
 };
 
+export const CUSTOMER_KIND_LABELS: Record<string, string> = {
+  contact: "Business Contact",
+  individual_customer: "Individual Customer",
+  both: "Hybrid Contact & Buyer",
+};
+
 export const PREFERRED_CONTACT_METHOD_LABELS: Record<string, string> = {
-  call: "Call",
+  call: "Phone Call",
   email: "Email",
   linkedin: "LinkedIn",
-  sms: "Text",
+  sms: "Text / Messaging",
 };
 
 export interface ContactFilters {
   search?: string;
   role?: string;
   companyId?: string;
+  customerKind?: "contact" | "individual_customer" | "both" | "all";
   isActive?: boolean;
 }

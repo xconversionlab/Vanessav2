@@ -22,9 +22,9 @@ const config: Config = {
         success: "#147653",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
-        mono: ["var(--font-jetbrains-mono)", "monospace"],
-        serif: ["Georgia", "Cambria", "Times New Roman", "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "monospace"],
+        serif: ["var(--font-fraunces)", "Georgia", "Cambria", "serif"],
       },
       borderRadius: {
         DEFAULT: "8px",

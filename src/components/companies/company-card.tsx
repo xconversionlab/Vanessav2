@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Building2, MapPin } from "lucide-react";
 import type { Company } from "@/types/company";
-import { COMPANY_TYPE_LABELS, LEAD_STAGE_LABELS } from "@/types/company";
+import { formatCompanySectorLabel, LEAD_STAGE_LABELS } from "@/types/company";
 import { cn } from "@/lib/utils/cn";
 
 const STAGE_TONE: Record<string, string> = {
@@ -34,7 +34,7 @@ export function CompanyCard({ company }: { company: Company }) {
           <div>
             <h3 className="font-medium text-text-primary">{company.name}</h3>
             <p className="text-sm text-text-secondary">
-              {company.industry || COMPANY_TYPE_LABELS[company.company_type]}
+              {formatCompanySectorLabel(company)}
             </p>
           </div>
         </div>

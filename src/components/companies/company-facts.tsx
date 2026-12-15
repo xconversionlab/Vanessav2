@@ -1,6 +1,6 @@
 import { MapPin, Phone, Mail, Globe, Truck, Building2, User } from "lucide-react";
 import type { Company } from "@/types/company";
-import { COMPANY_TYPE_LABELS } from "@/types/company";
+import { formatCompanySectorLabel } from "@/types/company";
 
 function Fact({
   icon: Icon,
@@ -59,8 +59,7 @@ export function CompanyFacts({ company }: { company: Company }) {
       </div>
 
       <div className="flex flex-col gap-4">
-        <Fact icon={Building2} label="Business category" value={COMPANY_TYPE_LABELS[company.company_type]} />
-        <Fact icon={Building2} label="Industry" value={company.industry} />
+        <Fact icon={Building2} label="Industry / Sector" value={formatCompanySectorLabel(company)} />
         <Fact icon={User} label="Owner" value={company.owner_name} />
         <Fact icon={MapPin} label="Location" value={location || null} />
         <Fact icon={Phone} label="Phone" value={company.phone} />

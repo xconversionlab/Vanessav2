@@ -13,7 +13,7 @@ export const contactCreateSchema = z.object({
   last_name: z.preprocess(emptyToNull, z.string().max(100).nullable().optional()),
   title: z.preprocess(emptyToNull, z.string().max(150).nullable().optional()),
   role: z.preprocess(emptyToNull, z.string().max(50).nullable().optional()),
-  phone: z.preprocess(emptyToNull, z.string().max(20).nullable().optional()),
+  phone: z.preprocess(emptyToNull, z.string().max(40).nullable().optional()),
   email: z.preprocess(
     emptyToNull,
     z.string().email("Enter a valid email").nullable().optional()
@@ -22,12 +22,28 @@ export const contactCreateSchema = z.object({
     emptyToNull,
     z.string().url("Enter a valid URL, including https://").nullable().optional()
   ),
+  customer_kind: z
+    .enum(["contact", "individual_customer", "both"])
+    .default("contact"),
+  company_name_override: z.preprocess(emptyToNull, z.string().max(150).nullable().optional()),
+  address_line1: z.preprocess(emptyToNull, z.string().max(255).nullable().optional()),
+  city: z.preprocess(emptyToNull, z.string().max(100).nullable().optional()),
+  state_region: z.preprocess(emptyToNull, z.string().max(100).nullable().optional()),
+  postal_code: z.preprocess(emptyToNull, z.string().max(32).nullable().optional()),
+  country: z.preprocess(emptyToNull, z.string().max(100).nullable().optional()),
+  preferred_currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/)
+    .optional(),
+  custom_fields: z.record(z.string(), z.unknown()).optional(),
   // Not a direct column write — see contacts.ts: when present, this
   // drives the contact_companies link-preserving logic (linkContactToCompany)
   // rather than being passed straight through to the contacts table.
   company_id: z.preprocess(emptyToNull, z.string().uuid().nullable().optional()),
   role_at_company: z.preprocess(emptyToNull, z.string().max(150).nullable().optional()),
-  timezone: z.preprocess(emptyToNull, z.string().max(50).nullable().optional()),
+  timezone: z.preprocess(emptyToNull, z.string().max(80).nullable().optional()),
   preferred_contact_method: z.preprocess(
     emptyToNull,
     z.enum(["call", "email", "linkedin", "sms"]).nullable().optional()
@@ -51,6 +67,7 @@ export const contactFiltersSchema = z.object({
   search: z.string().trim().max(200).optional(),
   role: z.string().trim().max(50).optional(),
   companyId: z.string().uuid().optional(),
+  customerKind: z.enum(["contact", "individual_customer", "both", "all"]).optional(),
   isActive: z.boolean().optional(),
 });
 

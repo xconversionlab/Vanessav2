@@ -10,6 +10,7 @@ import { getCommandCenterData } from "@/actions/search";
 import { getLeadIntelligenceDashboard } from "@/actions/lead-intelligence";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
 import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
+import { loadWorkspaceAiContext } from "@/lib/ai/workspace-context";
 import type { Database } from "@/types/database";
 
 export type DailyBrief = Database["public"]["Tables"]["daily_briefs"]["Row"];
@@ -59,10 +60,11 @@ export async function generateDailyBrief(): Promise<ActionResult<DailyBrief>> {
   }
 
   // Reuse Command Center + Lead Intelligence — not duplicated queries.
-  const [commandCenterResult, leadsResult, statsData] = await Promise.all([
+  const [commandCenterResult, leadsResult, statsData, wsAiContext] = await Promise.all([
     getCommandCenterData(),
     getLeadIntelligenceDashboard(),
     gatherStats(supabase, user.id),
+    loadWorkspaceAiContext(supabase, user.id),
   ]);
 
   if (!commandCenterResult.success) {
@@ -98,6 +100,7 @@ Recent coaching: ${cc.recentCoaching.map((c) => `${c.companyName ?? "unknown"} s
     commandCenterContext,
     hotLeadsContext,
     statsContext,
+    businessContext: wsAiContext.businessContext,
   });
 
   const result = await executeAgent({

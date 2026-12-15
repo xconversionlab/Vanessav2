@@ -13,7 +13,7 @@ export interface ScoreInputs {
   daysSinceLastInteraction: number | null;
   outstandingPromiseCount: number;
   outstandingFollowUpCount: number;
-  recentBuyingSignalCount: number; // evidenced buying signals in the last 90 days
+  recentHiringSignalCount: number; // evidenced buying/hiring signals in the last 90 days
 }
 
 export interface ScoredMetric {
@@ -22,10 +22,10 @@ export interface ScoredMetric {
   explanation: string;
 }
 
-/** Shared buying-signal detection — used by both
+/** Shared signal detection — used by both
  * getLeadIntelligenceDashboard and the lead detail page, so this
  * pattern-match logic exists in exactly one place, not two. */
-export function countBuyingSignals(interactions: { ai_buying_signals: unknown }[]): number {
+export function countHiringSignals(interactions: { ai_buying_signals: unknown }[]): number {
   return interactions.reduce((count, i) => {
     const signals = Array.isArray(i.ai_buying_signals) ? i.ai_buying_signals : [];
     return signals.some((s) => typeof s === "string" && s.trim().length > 0) ? count + 1 : count;
@@ -107,7 +107,7 @@ export function computeUrgency(inputs: ScoreInputs): ScoredMetric {
  * worth acting on quickly).
  */
 export function computePriority(leadScore: ScoredMetric, urgency: ScoredMetric, inputs: ScoreInputs): ScoredMetric {
-  const signalBoost = Math.min(20, inputs.recentBuyingSignalCount * 10);
+  const signalBoost = Math.min(20, inputs.recentHiringSignalCount * 10);
   const score = Math.min(100, Math.round(leadScore.score * 0.5 + urgency.score * 0.3 + signalBoost));
 
   const parts = [
@@ -115,7 +115,7 @@ export function computePriority(leadScore: ScoredMetric, urgency: ScoredMetric, 
     `urgency ${urgency.score} (30%)`,
   ];
   if (signalBoost > 0) {
-    parts.push(`${inputs.recentBuyingSignalCount} recent buying signal(s) (+${signalBoost})`);
+    parts.push(`${inputs.recentHiringSignalCount} recent buying signal(s) (+${signalBoost})`);
   }
 
   return {

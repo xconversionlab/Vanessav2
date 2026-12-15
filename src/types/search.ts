@@ -4,13 +4,28 @@ export type SavedSearch = Database["public"]["Tables"]["saved_searches"]["Row"];
 export type SearchHistoryEntry = Database["public"]["Tables"]["search_history"]["Row"];
 
 export const SEARCH_RESULT_TYPES = [
-  "company", "contact", "interaction", "promise", "follow_up", "coaching", "email", "fact_change",
+  "company",
+  "contact",
+  "deal",
+  "catalog_item",
+  "meeting",
+  "playbook",
+  "interaction",
+  "promise",
+  "follow_up",
+  "coaching",
+  "email",
+  "fact_change",
 ] as const;
 export type SearchResultType = (typeof SEARCH_RESULT_TYPES)[number];
 
 export const SEARCH_RESULT_TYPE_LABELS: Record<SearchResultType, string> = {
   company: "Company",
-  contact: "Contact",
+  contact: "Contact / Customer",
+  deal: "Deal",
+  catalog_item: "Product / Service",
+  meeting: "Meeting",
+  playbook: "Playbook",
   interaction: "Interaction",
   promise: "Promise",
   follow_up: "Follow-up",

@@ -3,17 +3,20 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowRight,
+  BarChart3,
   Building2,
   CalendarCheck,
-  BarChart3,
-  Check,
+  Globe2,
+  Kanban,
   Layers3,
   MessageCircle,
+  Package,
   Radar,
   Search,
   Sparkles,
   Target,
   Users,
+  Wand2,
 } from "lucide-react";
 import { isPrivateOwnerMode, isSignupEnabled } from "@/lib/auth/mode";
 import { getSubscriptionPlans } from "@/lib/billing/entitlements";
@@ -21,9 +24,9 @@ import { formatPriceMonthly } from "@/lib/billing/plans";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Vanessa — Intelligence behind every sale",
+  title: "Vanessa — Universal AI Sales & Relationship Intelligence OS",
   description:
-    "A sales workspace for customer relationships, pipeline intelligence, reliable follow-ups and conversation coaching.",
+    "Industry-independent sales intelligence, customizable multi-currency pipelines, Customer 360, and proactive AI coaching for B2B, B2C, D2C, and hybrid teams.",
 };
 
 const primary =
@@ -33,47 +36,47 @@ const secondary =
 
 const features = [
   {
-    icon: Search,
-    title: "Ask Vanessa",
-    body: "Find the companies, conversations, contacts and commitments you’ve already saved.",
+    icon: Wand2,
+    title: "Ask Vanessa & Revenue Radar",
+    body: "Query your CRM in natural language with verified record citations separated cleanly from AI inferences.",
     tone: "bg-[#E9E2F7] text-[#5B2C96]",
   },
   {
+    icon: Kanban,
+    title: "Custom Multi-Currency Pipelines",
+    body: "Drag-and-drop Kanban across B2B, B2C, D2C, renewals, and partnerships with strict per-currency totals.",
+    tone: "bg-[#E3E8F7] text-[#3D518A]",
+  },
+  {
     icon: Radar,
-    title: "Deal rescue",
-    body: "Spot open opportunities that have stayed in the same stage too long and decide what to do next.",
+    title: "Deal Autopsy & Rescue",
+    body: "Spot cooling opportunities early and run AI autopsies on closed-lost deals to uncover actionable reopen plays.",
     tone: "bg-[#F6E2DA] text-[#88482E]",
   },
   {
     icon: CalendarCheck,
-    title: "Promise tracker",
-    body: "Review outstanding commitments and mark them fulfilled when the work is done.",
+    title: "Promise & Meeting Execution",
+    body: "Track meetings across timezones, fulfill client commitments, and sync tasks across every customer 360.",
     tone: "bg-[#DDEBE2] text-[#246344]",
   },
   {
-    icon: Sparkles,
-    title: "Daily intelligence",
-    body: "Generate a daily brief from your actual pipeline, priorities and follow-ups.",
-    tone: "bg-[#E3E8F7] text-[#3D518A]",
-  },
-  {
     icon: MessageCircle,
-    title: "Conversation coaching",
-    body: "Process call notes, review coaching feedback and prepare for your next interaction.",
+    title: "Coaching & AI Sales Simulator",
+    body: "Score calls across 9 dimensions and role-play buyer scenarios grounded in your own Business Profile.",
     tone: "bg-[#F8E8C9] text-[#86551B]",
   },
   {
-    icon: Layers3,
-    title: "Relationship memory",
-    body: "Bring company history, contacts, emails and relationship signals into one place.",
+    icon: Package,
+    title: "Products & Opportunity Matchmaker",
+    body: "Maintain your products, services, and retainers catalogue and let Vanessa match best-fit offers to customer needs.",
     tone: "bg-[#EFE4EC] text-[#7B4369]",
   },
 ] as const;
 
 const stages = [
-  { name: "Engaged", color: "bg-[#3174C6]", rows: ["Harbor & Co.", "Lumen sample"] },
-  { name: "Qualified", color: "bg-[#6B43DE]", rows: ["Northwind sample", "Atlas example"] },
-  { name: "Won", color: "bg-[#16805C]", rows: ["Orchard sample"] },
+  { name: "Discovery", color: "bg-[#3174C6]", rows: ["Northwind Advisory · $18k", "Claire Dubois (B2C) · €2,400"] },
+  { name: "Proposal", color: "bg-[#6B43DE]", rows: ["Meridian Health · £34k", "Harbor Studio · $12k"] },
+  { name: "Closed Won", color: "bg-[#16805C]", rows: ["Verve Retail · ₹4.2L"] },
 ];
 
 function ProductPreview() {
@@ -81,10 +84,10 @@ function ProductPreview() {
     <div className="relative rounded-[28px] border border-[#D8D0E6] bg-surface p-4 shadow-[0_30px_80px_rgba(64,42,100,0.13)] sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
-          <Radar className="h-5 w-5 text-accent-primary" /> Pipeline at a glance
+          <Kanban className="h-5 w-5 text-accent-primary" /> Multi-currency sales pipeline
         </div>
-        <span className="rounded-full bg-surface-elevated px-3 py-1 text-xs text-text-secondary">
-          Illustrative data
+        <span className="rounded-xl bg-surface-elevated px-3 py-1 text-xs text-text-secondary">
+          Sample workspace preview
         </span>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -108,15 +111,15 @@ function ProductPreview() {
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl bg-[#F1EAFB] p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#5B2C96]">
-            <Sparkles size={15} /> Daily intelligence
+            <Search size={15} /> Verified vs. Inferred
           </div>
-          <p className="mt-2 text-sm">Review qualified opportunities before your next outreach.</p>
+          <p className="mt-2 text-sm">Every AI brief cites saved CRM records separately from suggestions.</p>
         </div>
         <div className="rounded-2xl bg-[#E8F2E9] p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#246344]">
-            <Check size={15} /> Commitments
+            <Globe2 size={15} /> Global by default
           </div>
-          <p className="mt-2 text-sm">Bring promised follow-ups into one list.</p>
+          <p className="mt-2 text-sm">B2B, B2C, D2C, custom industries, and 25+ ISO currencies.</p>
         </div>
       </div>
     </div>
@@ -145,10 +148,10 @@ export default async function Home() {
           </Link>
           <div className="hidden items-center gap-7 text-sm font-medium text-text-secondary md:flex">
             <a href="#product" className="hover:text-accent-primary">
-              Product
+              Platform
             </a>
             <a href="#workflow" className="hover:text-accent-primary">
-              How it works
+              Workflow
             </a>
             <Link href="/pricing" className="hover:text-accent-primary">
               Pricing
@@ -180,29 +183,32 @@ export default async function Home() {
         <section className="grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1.05fr_.95fr] lg:gap-14 lg:py-28">
           <div>
             <p className="mb-5 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-accent-primary">
-              <span className="h-2 w-2 rounded-full bg-accent-primary" /> Sales intelligence, made human
+              <span className="h-2 w-2 rounded-full bg-accent-primary" /> Universal Sales OS
             </p>
-            <h1 className="font-serif text-[clamp(3rem,6.2vw,6rem)] font-semibold leading-[0.99] tracking-[-0.045em]">
+            <h1 className="font-serif text-[clamp(3rem,6.2vw,5.8rem)] font-semibold leading-[0.99] tracking-[-0.045em]">
               Intelligence behind <span className="text-accent-primary">every sale.</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-text-secondary">
-              For businesses selling products, services, or both — manage your companies, people, conversations and follow-ups in one thoughtful workspace. Start
-              on our Free plan in seconds with no credit card required.
+              Built for B2B, B2C, D2C, and hybrid teams worldwide. Adapt Vanessa to your exact
+              products, services, currencies, and sales cycle — starting free with no credit card.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={startHref} className={primary}>
-                {signup ? "Create Account" : "Sign in"}
+                {signup ? "Start Free" : "Sign in"}
                 <ArrowRight size={17} />
               </Link>
               {signup && (
-                <Link href="/login" className={secondary}>
-                  Sign in
+                <Link href="/signup" className={secondary}>
+                  Create Account
                 </Link>
               )}
+              <Link href="/login" className={secondary}>
+                Sign in
+              </Link>
             </div>
             <p className="mt-4 text-xs font-medium text-text-secondary">
-              Free plan includes 50 companies, 100 contacts, sales pipeline, tasks &amp; 15 monthly AI
-              actions.
+              Free plan includes 50 companies, 100 contacts/customers, custom pipeline, product
+              catalogue, tasks &amp; 15 monthly AI actions.
             </p>
           </div>
           <ProductPreview />
@@ -211,11 +217,12 @@ export default async function Home() {
         <section id="product" className="scroll-mt-8 pb-20">
           <div className="mb-8 max-w-2xl">
             <h2 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-              Less admin. More momentum.
+              Every customer touchpoint. One connected brain.
             </h2>
             <p className="mt-3 text-base text-text-secondary">
-              The intelligence layer connects your daily decisions to the records you actually
-              maintain.
+              Whether you sell enterprise retainers, SaaS subscriptions, consulting, or direct
+              consumer packages, Vanessa adapts to your Business Profile instead of forcing a rigid
+              template.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -238,14 +245,15 @@ export default async function Home() {
                 One connected sales rhythm.
               </h2>
               <p className="mt-4 leading-relaxed text-text-secondary">
-                Track companies, plan your conversations and act on the next meaningful signal.
+                Link companies, individual consumers, simultaneous deals, meetings, promises, and
+                playbooks into one transparent Customer 360.
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               {[
-                { Icon: Building2, title: "Organize", text: "Companies and contacts." },
-                { Icon: Users, title: "Understand", text: "History and coaching." },
-                { Icon: Target, title: "Act", text: "Follow-ups and priorities." },
+                { Icon: Building2, title: "Organize", text: "B2B companies, B2C buyers & catalogue." },
+                { Icon: Layers3, title: "Understand", text: "Customer 360, memory & Deal Autopsy." },
+                { Icon: Target, title: "Execute", text: "Kanban deals, meetings & follow-ups." },
               ].map(({ Icon, title, text }) => (
                 <div key={title} className="rounded-2xl bg-background p-4">
                   <Icon size={22} className="text-accent-primary" />
@@ -281,14 +289,14 @@ export default async function Home() {
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-serif text-2xl font-semibold">{plan.name}</h3>
                     {plan.id === "free" && (
-                      <span className="rounded-full bg-[#DDEBE2] px-2.5 py-0.5 text-xs font-semibold text-[#246344]">
+                      <span className="rounded-xl bg-[#DDEBE2] px-2.5 py-0.5 text-xs font-semibold text-[#246344]">
                         Included
                       </span>
                     )}
                   </div>
-                  <p className="mt-3 text-3xl font-semibold text-accent-primary">
+                  <p className="mt-3 font-mono text-3xl font-semibold tabular-nums text-accent-primary">
                     {formatPriceMonthly(plan.priceMonthlyCents)}
-                    <span className="text-sm font-medium text-text-secondary"> / month</span>
+                    <span className="font-sans text-sm font-medium text-text-secondary"> / month</span>
                   </p>
                   <p className="mt-3 text-sm leading-relaxed text-text-secondary">{plan.tagline}</p>
                   <ul className="mt-5 space-y-2 border-t border-border pt-4 text-xs text-text-secondary">
@@ -300,8 +308,8 @@ export default async function Home() {
                     </li>
                     <li>
                       {plan.maxContacts === null
-                        ? "Unlimited contacts"
-                        : `${plan.maxContacts.toLocaleString()} contacts`}
+                        ? "Unlimited contacts & B2C customers"
+                        : `${plan.maxContacts.toLocaleString()} contacts & customers`}
                     </li>
                     <li>{plan.monthlyAiActions.toLocaleString()} AI actions / month</li>
                   </ul>
@@ -335,7 +343,7 @@ export default async function Home() {
               <h2 className="font-serif text-4xl font-semibold">Start free in under a minute.</h2>
               <p className="mt-4 text-sm leading-relaxed text-[#E3D8F3]">
                 {signup
-                  ? "Every new account automatically receives the Free plan with 50 companies, 100 contacts, tasks, pipeline stages and 15 monthly AI actions — no credit card required."
+                  ? "Every new account automatically receives the Free plan with 50 companies, 100 contacts/customers, custom pipeline, product catalogue, tasks and 15 monthly AI actions — no credit card required."
                   : "Registration is currently invitation-only. Existing users can sign in directly."}
               </p>
             </div>
@@ -364,8 +372,12 @@ export default async function Home() {
             <div className="divide-y divide-border rounded-[24px] border border-border bg-surface px-6">
               {[
                 [
+                  "Does Vanessa work for B2C, freelancers, and international teams?",
+                  "Yes. Individual consumers can be tracked directly without belonging to a company, every workspace configures its own Business Profile, timezone, and operating currencies, and deal summaries separate currencies cleanly instead of mixing them.",
+                ],
+                [
                   "What is included on the Free plan?",
-                  "Every newly created account starts on Free ($0/month) with 1 user seat, up to 50 companies, 100 contacts, sales pipeline stages, tasks, follow-ups, promise tracking, record search, and 15 monthly AI actions.",
+                  "Every newly created account starts on Free ($0/month) with 1 user seat, up to 50 companies, 100 contacts/customers, 1 customizable sales pipeline, deals Kanban, products & services catalogue, tasks, meetings, promise tracking, and 15 monthly AI actions.",
                 ],
                 [
                   "Do I need a credit card to create an account?",
@@ -373,11 +385,11 @@ export default async function Home() {
                 ],
                 [
                   "How do paid plans work right now?",
-                  "Studio ($49/mo), Team ($149/mo) and Scale ($399/mo) unlock advanced AI briefs, coaching, relationship memory, bulk CSV import, email automation, team seats and governance. Paid checkout remains inactive until our payment gateway is enabled.",
+                  "Studio ($49/mo), Team ($149/mo) and Scale ($399/mo) unlock unlimited pipelines, Ask Vanessa AI Q&A, Deal Autopsy, Revenue Radar, Opportunity Matchmaker, AI Sales Simulator, Playbooks, bulk CSV import/export, email automation, team seats and governance. Paid checkout remains inactive until a payment gateway is enabled.",
                 ],
                 [
                   "Does Vanessa change CRM facts on its own?",
-                  "AI suggestions are distinct from stored facts. Review suggested updates and approve them through the CRM workflow.",
+                  "No. Verified CRM facts and AI inferences are separated explicitly across briefs, call processing, and Ask Vanessa answers so you stay in control.",
                 ],
               ].map(([q, a]) => (
                 <details key={q} className="py-5">
@@ -390,7 +402,10 @@ export default async function Home() {
         </section>
       </main>
       <footer className="border-t border-border px-5 py-8 text-center text-sm text-text-secondary">
-        Vanessa · Intelligence behind every sale.
+        <span className="inline-flex items-center gap-2">
+          <Users size={14} className="text-accent-primary" /> Vanessa · Universal AI Sales &amp;
+          Relationship Intelligence OS
+        </span>
       </footer>
     </div>
   );

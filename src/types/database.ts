@@ -39,6 +39,7 @@ export interface Database {
           created_at: string
           updated_at: string
           fts: unknown | null
+          deal_id: string | null
         }
         Insert: {
           id?: string
@@ -59,6 +60,7 @@ export interface Database {
           created_at?: string
           updated_at?: string
           fts?: unknown | null
+          deal_id?: string | null
         }
         Update: {
           id?: string
@@ -79,6 +81,7 @@ export interface Database {
           created_at?: string
           updated_at?: string
           fts?: unknown | null
+          deal_id?: string | null
         }
         Relationships: []
       },
@@ -338,7 +341,9 @@ export interface Database {
           fts: unknown | null
           ai_confidence_meta: Json | null
           lead_import_id: string | null
-          industry: string | null
+          industry_label: string | null
+          preferred_currency: string
+          custom_fields: Json
         }
         Insert: {
           id?: string
@@ -391,7 +396,9 @@ export interface Database {
           fts?: unknown | null
           ai_confidence_meta?: Json | null
           lead_import_id?: string | null
-          industry?: string | null
+          industry_label?: string | null
+          preferred_currency?: string
+          custom_fields?: Json
         }
         Update: {
           id?: string
@@ -444,7 +451,9 @@ export interface Database {
           fts?: unknown | null
           ai_confidence_meta?: Json | null
           lead_import_id?: string | null
-          industry?: string | null
+          industry_label?: string | null
+          preferred_currency?: string
+          custom_fields?: Json
         }
         Relationships: []
       },
@@ -511,6 +520,15 @@ export interface Database {
           updated_at: string
           fts: unknown | null
           ai_confidence_meta: Json | null
+          customer_kind: string
+          company_name_override: string | null
+          address_line1: string | null
+          city: string | null
+          state_region: string | null
+          postal_code: string | null
+          country: string | null
+          preferred_currency: string
+          custom_fields: Json
         }
         Insert: {
           id?: string
@@ -541,6 +559,15 @@ export interface Database {
           updated_at?: string
           fts?: unknown | null
           ai_confidence_meta?: Json | null
+          customer_kind?: string
+          company_name_override?: string | null
+          address_line1?: string | null
+          city?: string | null
+          state_region?: string | null
+          postal_code?: string | null
+          country?: string | null
+          preferred_currency?: string
+          custom_fields?: Json
         }
         Update: {
           id?: string
@@ -571,6 +598,15 @@ export interface Database {
           updated_at?: string
           fts?: unknown | null
           ai_confidence_meta?: Json | null
+          customer_kind?: string
+          company_name_override?: string | null
+          address_line1?: string | null
+          city?: string | null
+          state_region?: string | null
+          postal_code?: string | null
+          country?: string | null
+          preferred_currency?: string
+          custom_fields?: Json
         }
         Relationships: []
       },
@@ -801,6 +837,7 @@ export interface Database {
           ai_email_type: string | null
           ai_confidence_meta: Json | null
           updated_at: string
+          deal_id: string | null
         }
         Insert: {
           id?: string
@@ -842,6 +879,7 @@ export interface Database {
           ai_email_type?: string | null
           ai_confidence_meta?: Json | null
           updated_at?: string
+          deal_id?: string | null
         }
         Update: {
           id?: string
@@ -883,6 +921,7 @@ export interface Database {
           ai_email_type?: string | null
           ai_confidence_meta?: Json | null
           updated_at?: string
+          deal_id?: string | null
         }
         Relationships: []
       },
@@ -1002,6 +1041,7 @@ export interface Database {
           updated_at: string
           fts: unknown | null
           ai_confidence_meta: Json | null
+          deal_id: string | null
         }
         Insert: {
           id?: string
@@ -1034,6 +1074,7 @@ export interface Database {
           updated_at?: string
           fts?: unknown | null
           ai_confidence_meta?: Json | null
+          deal_id?: string | null
         }
         Update: {
           id?: string
@@ -1066,6 +1107,7 @@ export interface Database {
           updated_at?: string
           fts?: unknown | null
           ai_confidence_meta?: Json | null
+          deal_id?: string | null
         }
         Relationships: []
       },
@@ -1086,6 +1128,7 @@ export interface Database {
           completed_at: string | null
           parsed_rows: Json | null
           file_hash: string | null
+          entity_type: string
         }
         Insert: {
           id?: string
@@ -1103,6 +1146,7 @@ export interface Database {
           completed_at?: string | null
           parsed_rows?: Json | null
           file_hash?: string | null
+          entity_type?: string
         }
         Update: {
           id?: string
@@ -1120,6 +1164,7 @@ export interface Database {
           completed_at?: string | null
           parsed_rows?: Json | null
           file_hash?: string | null
+          entity_type?: string
         }
         Relationships: []
       },
@@ -1187,6 +1232,7 @@ export interface Database {
           created_at: string
           updated_at: string
           fts: unknown | null
+          deal_id: string | null
         }
         Insert: {
           id?: string
@@ -1203,6 +1249,7 @@ export interface Database {
           created_at?: string
           updated_at?: string
           fts?: unknown | null
+          deal_id?: string | null
         }
         Update: {
           id?: string
@@ -1219,6 +1266,7 @@ export interface Database {
           created_at?: string
           updated_at?: string
           fts?: unknown | null
+          deal_id?: string | null
         }
         Relationships: []
       },
@@ -1628,7 +1676,6 @@ export interface Database {
           onboarding_team_size: string | null
           created_at: string
           updated_at: string
-          sales_context: string | null
         }
         Insert: {
           id?: string
@@ -1639,7 +1686,6 @@ export interface Database {
           onboarding_team_size?: string | null
           created_at?: string
           updated_at?: string
-          sales_context?: string | null
         }
         Update: {
           id?: string
@@ -1650,7 +1696,549 @@ export interface Database {
           onboarding_team_size?: string | null
           created_at?: string
           updated_at?: string
-          sales_context?: string | null
+        }
+        Relationships: []
+      },
+      business_profiles: {
+        Row: {
+          id: string
+          workspace_id: string
+          user_id: string
+          business_name: string
+          business_model: string
+          org_size: string
+          industry_category: string
+          custom_industry: string | null
+          products_summary: string | null
+          ideal_customer_profiles: Json
+          target_markets: string[]
+          value_propositions: string[]
+          typical_deal_min: number | null
+          typical_deal_max: number | null
+          typical_deal_currency: string
+          sales_objectives: string[]
+          brand_tone: string
+          brand_guidelines: string | null
+          default_currency: string
+          operating_currencies: string[]
+          timezone: string
+          date_format: string
+          default_country: string
+          custom_field_definitions: Json
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          user_id: string
+          business_name?: string
+          business_model?: string
+          org_size?: string
+          industry_category?: string
+          custom_industry?: string | null
+          products_summary?: string | null
+          ideal_customer_profiles?: Json
+          target_markets?: string[]
+          value_propositions?: string[]
+          typical_deal_min?: number | null
+          typical_deal_max?: number | null
+          typical_deal_currency?: string
+          sales_objectives?: string[]
+          brand_tone?: string
+          brand_guidelines?: string | null
+          default_currency?: string
+          operating_currencies?: string[]
+          timezone?: string
+          date_format?: string
+          default_country?: string
+          custom_field_definitions?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          user_id?: string
+          business_name?: string
+          business_model?: string
+          org_size?: string
+          industry_category?: string
+          custom_industry?: string | null
+          products_summary?: string | null
+          ideal_customer_profiles?: Json
+          target_markets?: string[]
+          value_propositions?: string[]
+          typical_deal_min?: number | null
+          typical_deal_max?: number | null
+          typical_deal_currency?: string
+          sales_objectives?: string[]
+          brand_tone?: string
+          brand_guidelines?: string | null
+          default_currency?: string
+          operating_currencies?: string[]
+          timezone?: string
+          date_format?: string
+          default_country?: string
+          custom_field_definitions?: Json
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      },
+      catalog_items: {
+        Row: {
+          id: string
+          workspace_id: string | null
+          user_id: string
+          name: string
+          sku: string | null
+          item_type: string
+          category: string | null
+          description: string | null
+          unit_price: number
+          currency: string
+          billing_interval: string
+          target_segments: string[]
+          key_benefits: string[]
+          objection_responses: Json
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          fts: unknown | null
+        }
+        Insert: {
+          id?: string
+          workspace_id?: string | null
+          user_id: string
+          name: string
+          sku?: string | null
+          item_type?: string
+          category?: string | null
+          description?: string | null
+          unit_price?: number
+          currency?: string
+          billing_interval?: string
+          target_segments?: string[]
+          key_benefits?: string[]
+          objection_responses?: Json
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          fts?: unknown | null
+        }
+        Update: {
+          id?: string
+          workspace_id?: string | null
+          user_id?: string
+          name?: string
+          sku?: string | null
+          item_type?: string
+          category?: string | null
+          description?: string | null
+          unit_price?: number
+          currency?: string
+          billing_interval?: string
+          target_segments?: string[]
+          key_benefits?: string[]
+          objection_responses?: Json
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          fts?: unknown | null
+        }
+        Relationships: []
+      },
+      sales_pipelines: {
+        Row: {
+          id: string
+          workspace_id: string | null
+          user_id: string
+          name: string
+          description: string | null
+          sales_objective: string | null
+          default_currency: string
+          lost_reasons: string[]
+          is_default: boolean
+          is_active: boolean
+          sort_order: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id?: string | null
+          user_id: string
+          name: string
+          description?: string | null
+          sales_objective?: string | null
+          default_currency?: string
+          lost_reasons?: string[]
+          is_default?: boolean
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string | null
+          user_id?: string
+          name?: string
+          description?: string | null
+          sales_objective?: string | null
+          default_currency?: string
+          lost_reasons?: string[]
+          is_default?: boolean
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      },
+      pipeline_stages: {
+        Row: {
+          id: string
+          pipeline_id: string
+          user_id: string
+          name: string
+          sort_order: number
+          default_probability: number
+          qualification_criteria: string | null
+          color_token: string
+          is_won: boolean
+          is_lost: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          pipeline_id: string
+          user_id: string
+          name: string
+          sort_order?: number
+          default_probability?: number
+          qualification_criteria?: string | null
+          color_token?: string
+          is_won?: boolean
+          is_lost?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          pipeline_id?: string
+          user_id?: string
+          name?: string
+          sort_order?: number
+          default_probability?: number
+          qualification_criteria?: string | null
+          color_token?: string
+          is_won?: boolean
+          is_lost?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      },
+      deals: {
+        Row: {
+          id: string
+          workspace_id: string | null
+          user_id: string
+          pipeline_id: string
+          stage_id: string
+          company_id: string | null
+          contact_id: string | null
+          title: string
+          amount: number
+          currency: string
+          probability: number
+          expected_close_date: string | null
+          status: string
+          lost_reason: string | null
+          lost_notes: string | null
+          won_at: string | null
+          lost_at: string | null
+          stage_changed_at: string
+          next_step: string | null
+          qualification_notes: string | null
+          owner_name: string | null
+          sales_objective: string | null
+          custom_fields: Json
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          fts: unknown | null
+        }
+        Insert: {
+          id?: string
+          workspace_id?: string | null
+          user_id: string
+          pipeline_id: string
+          stage_id: string
+          company_id?: string | null
+          contact_id?: string | null
+          title: string
+          amount?: number
+          currency?: string
+          probability?: number
+          expected_close_date?: string | null
+          status?: string
+          lost_reason?: string | null
+          lost_notes?: string | null
+          won_at?: string | null
+          lost_at?: string | null
+          stage_changed_at?: string
+          next_step?: string | null
+          qualification_notes?: string | null
+          owner_name?: string | null
+          sales_objective?: string | null
+          custom_fields?: Json
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          fts?: unknown | null
+        }
+        Update: {
+          id?: string
+          workspace_id?: string | null
+          user_id?: string
+          pipeline_id?: string
+          stage_id?: string
+          company_id?: string | null
+          contact_id?: string | null
+          title?: string
+          amount?: number
+          currency?: string
+          probability?: number
+          expected_close_date?: string | null
+          status?: string
+          lost_reason?: string | null
+          lost_notes?: string | null
+          won_at?: string | null
+          lost_at?: string | null
+          stage_changed_at?: string
+          next_step?: string | null
+          qualification_notes?: string | null
+          owner_name?: string | null
+          sales_objective?: string | null
+          custom_fields?: Json
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          fts?: unknown | null
+        }
+        Relationships: []
+      },
+      deal_items: {
+        Row: {
+          id: string
+          user_id: string
+          deal_id: string
+          catalog_item_id: string | null
+          item_name: string
+          quantity: number
+          unit_price: number
+          currency: string
+          notes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          deal_id: string
+          catalog_item_id?: string | null
+          item_name: string
+          quantity?: number
+          unit_price?: number
+          currency?: string
+          notes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          deal_id?: string
+          catalog_item_id?: string | null
+          item_name?: string
+          quantity?: number
+          unit_price?: number
+          currency?: string
+          notes?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      },
+      deal_autopsies: {
+        Row: {
+          id: string
+          user_id: string
+          deal_id: string
+          summary: string
+          primary_cause: string
+          contributing_factors: Json
+          missed_signals: Json
+          lessons_learned: string[]
+          reopen_strategy: string | null
+          confidence: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          deal_id: string
+          summary: string
+          primary_cause: string
+          contributing_factors?: Json
+          missed_signals?: Json
+          lessons_learned?: string[]
+          reopen_strategy?: string | null
+          confidence?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          deal_id?: string
+          summary?: string
+          primary_cause?: string
+          contributing_factors?: Json
+          missed_signals?: Json
+          lessons_learned?: string[]
+          reopen_strategy?: string | null
+          confidence?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      },
+      meetings: {
+        Row: {
+          id: string
+          workspace_id: string | null
+          user_id: string
+          company_id: string | null
+          contact_id: string | null
+          deal_id: string | null
+          title: string
+          meeting_type: string
+          starts_at: string
+          ends_at: string | null
+          timezone: string
+          location_or_link: string | null
+          status: string
+          agenda: string | null
+          notes: string | null
+          outcome: string | null
+          created_at: string
+          updated_at: string
+          fts: unknown | null
+        }
+        Insert: {
+          id?: string
+          workspace_id?: string | null
+          user_id: string
+          company_id?: string | null
+          contact_id?: string | null
+          deal_id?: string | null
+          title: string
+          meeting_type?: string
+          starts_at: string
+          ends_at?: string | null
+          timezone?: string
+          location_or_link?: string | null
+          status?: string
+          agenda?: string | null
+          notes?: string | null
+          outcome?: string | null
+          created_at?: string
+          updated_at?: string
+          fts?: unknown | null
+        }
+        Update: {
+          id?: string
+          workspace_id?: string | null
+          user_id?: string
+          company_id?: string | null
+          contact_id?: string | null
+          deal_id?: string | null
+          title?: string
+          meeting_type?: string
+          starts_at?: string
+          ends_at?: string | null
+          timezone?: string
+          location_or_link?: string | null
+          status?: string
+          agenda?: string | null
+          notes?: string | null
+          outcome?: string | null
+          created_at?: string
+          updated_at?: string
+          fts?: unknown | null
+        }
+        Relationships: []
+      },
+      sales_playbooks: {
+        Row: {
+          id: string
+          workspace_id: string | null
+          user_id: string
+          catalog_item_id: string | null
+          title: string
+          target_segment: string | null
+          business_model: string
+          objective: string | null
+          opening_script: string | null
+          discovery_questions: string[]
+          value_points: string[]
+          objection_handlers: Json
+          qualification_checklist: string[]
+          is_active: boolean
+          created_at: string
+          updated_at: string
+          fts: unknown | null
+        }
+        Insert: {
+          id?: string
+          workspace_id?: string | null
+          user_id: string
+          catalog_item_id?: string | null
+          title: string
+          target_segment?: string | null
+          business_model?: string
+          objective?: string | null
+          opening_script?: string | null
+          discovery_questions?: string[]
+          value_points?: string[]
+          objection_handlers?: Json
+          qualification_checklist?: string[]
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          fts?: unknown | null
+        }
+        Update: {
+          id?: string
+          workspace_id?: string | null
+          user_id?: string
+          catalog_item_id?: string | null
+          title?: string
+          target_segment?: string | null
+          business_model?: string
+          objective?: string | null
+          opening_script?: string | null
+          discovery_questions?: string[]
+          value_points?: string[]
+          objection_handlers?: Json
+          qualification_checklist?: string[]
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+          fts?: unknown | null
         }
         Relationships: []
       }
@@ -1731,13 +2319,17 @@ export interface Database {
         Args: { p_key: string; p_max_attempts: number; p_window_seconds: number }
         Returns: boolean
       }
+      provision_default_pipeline: {
+        Args: { p_user_id: string; p_workspace_id?: string | null }
+        Returns: string
+      }
     }
     Enums: {
 
       action_status: "pending" | "completed" | "overdue" | "cancelled"
       channel: "call" | "email" | "linkedin" | "sms" | "meeting" | "proposal" | "note"
       coaching_dimension: "energy" | "confidence" | "listening" | "discovery" | "rapport" | "empathy" | "questions" | "closing" | "professionalism"
-      company_type: "amazon_dsp" | "amazon_freight" | "fedex_linehaul" | "fedex_pickup_delivery" | "other" | "services" | "products" | "products_and_services" | "software_saas" | "retail_ecommerce" | "manufacturing" | "wholesale_distribution" | "professional_services" | "financial_services" | "healthcare" | "education" | "real_estate" | "hospitality" | "logistics" | "nonprofit" | "public_sector"
+      company_type: "amazon_dsp" | "amazon_freight" | "fedex_linehaul" | "fedex_pickup_delivery" | "other"
       data_source: "manual" | "import" | "quo_transcript" | "ai_research" | "ai_inference" | "n8n_automation" | "api"
       interaction_outcome: "connected" | "voicemail" | "no_answer" | "gatekeeper" | "callback_scheduled" | "meeting_scheduled" | "interested" | "not_interested" | "wrong_number" | "do_not_call" | "already_outsourcing" | "has_internal_recruiter" | "other"
       lead_stage: "raw" | "researched" | "contacted" | "engaged" | "qualified" | "proposal_sent" | "negotiating" | "won" | "lost" | "churned" | "inactive"

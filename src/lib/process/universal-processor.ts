@@ -15,6 +15,7 @@ import { coachingResultSchema } from "@/lib/ai/schemas/coaching";
 import { calculateRelationshipScore } from "@/lib/ai/relationship-scoring";
 import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
 import { hasFeature } from "@/lib/billing/plans";
+import { loadWorkspaceAiContext } from "@/lib/ai/workspace-context";
 import type { ProcessCallInput, ProcessCallResult, StageStatus } from "@/types/process";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
@@ -62,6 +63,7 @@ export async function processCallPipeline(
     .order("occurred_at", { ascending: false })
     .limit(5);
 
+  const wsAiContext = await loadWorkspaceAiContext(supabase, userId);
   const companyContext = buildCompanyContext(company);
   const contactContext = contact ? buildContactContext(contact) : "<contact>None linked</contact>";
   const historyContext = buildInteractionsContext(recentInteractions ?? []);
@@ -73,6 +75,8 @@ export async function processCallPipeline(
     companyContext,
     contactContext,
     historyContext,
+    businessContext: wsAiContext.businessContext,
+    catalogContext: wsAiContext.catalogContext,
   });
 
   const callProcessingAI = await executeAgent({
@@ -298,6 +302,8 @@ export async function processCallPipeline(
         callSummary: callResult.summary,
         painPoints: callResult.pain_points,
         buyingSignals: callResult.buying_signals,
+        businessContext: wsAiContext.businessContext,
+        catalogContext: wsAiContext.catalogContext,
       })
     : null;
   const coachingPrompt = canCoaching
@@ -305,6 +311,8 @@ export async function processCallPipeline(
         transcript: input.transcript,
         summary: input.summary ?? "",
         outcome: callResult.outcome,
+        businessContext: wsAiContext.businessContext,
+        catalogContext: wsAiContext.catalogContext,
       })
     : null;
 

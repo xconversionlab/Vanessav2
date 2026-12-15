@@ -8,14 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormError } from "@/components/ui/form-error";
 import { COMPANY_TYPE_LABELS } from "@/types/company";
+import { SUPPORTED_CURRENCIES } from "@/lib/intl/format";
 import type { Company } from "@/types/company";
 
-/**
- * One form, two modes. Editing passes `company`; creating omits it.
- * Both paths go through the same field set and the same Zod schema
- * server-side (companyCreateSchema / companyUpdateSchema), so validation
- * never drifts between "add" and "edit".
- */
 export function CompanyForm({ company }: { company?: Company }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -27,11 +22,11 @@ export function CompanyForm({ company }: { company?: Company }) {
 
     const input = {
       name: formData.get("name"),
-      company_type: formData.get("company_type"),
-      industry: formData.get("industry"),
-      country: String(formData.get("country") ?? "").trim() || undefined,
+      company_type: formData.get("company_type") || "other",
+      industry_label: formData.get("industry_label"),
+      preferred_currency: formData.get("preferred_currency") || undefined,
+      country: formData.get("country"),
       dot_number: formData.get("dot_number"),
-      mc_number: formData.get("mc_number"),
       fleet_size: formData.get("fleet_size"),
       phone: formData.get("phone"),
       email: formData.get("email"),
@@ -72,22 +67,32 @@ export function CompanyForm({ company }: { company?: Company }) {
   return (
     <form action={handleSubmit} className="flex flex-col gap-6" noValidate>
       <section className="flex flex-col gap-4">
-        <h2 className="text-sm font-semibold text-text-primary">Company facts</h2>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="name">Company name</Label>
-          <Input
-            id="name"
-            name="name"
-            required
-            defaultValue={company?.name ?? ""}
-            placeholder="Acme & Co."
-          />
-        </div>
+        <h2 className="text-sm font-semibold text-text-primary">Organization profile</h2>
 
         <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <Label htmlFor="name">Company or organization name</Label>
+            <Input
+              id="name"
+              name="name"
+              required
+              defaultValue={company?.name ?? ""}
+              placeholder="Acme Solutions Ltd"
+            />
+          </div>
+
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="company_type">Business category</Label>
+            <Label htmlFor="industry_label">Industry / Sector (any industry)</Label>
+            <Input
+              id="industry_label"
+              name="industry_label"
+              defaultValue={company?.industry_label ?? ""}
+              placeholder="e.g., SaaS, Healthcare Clinic, Retail, Consulting..."
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="company_type">Category preset</Label>
             <select
               id="company_type"
               name="company_type"
@@ -103,11 +108,7 @@ export function CompanyForm({ company }: { company?: Company }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="industry">Industry / sector</Label>
-            <Input id="industry" name="industry" defaultValue={company?.industry ?? ""} placeholder="e.g. Architecture, consumer goods" maxLength={150} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="owner_name">Owner name</Label>
+            <Label htmlFor="owner_name">Primary owner / Key executive</Label>
             <Input
               id="owner_name"
               name="owner_name"
@@ -116,8 +117,29 @@ export function CompanyForm({ company }: { company?: Company }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="phone">Phone</Label>
-            <Input id="phone" name="phone" defaultValue={company?.phone ?? ""} />
+            <Label htmlFor="preferred_currency">Preferred Currency</Label>
+            <select
+              id="preferred_currency"
+              name="preferred_currency"
+              defaultValue={company?.preferred_currency ?? "USD"}
+              className="h-10 rounded-[8px] border border-border bg-surface px-3 font-mono text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            >
+              {SUPPORTED_CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} — {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="phone">Phone (international supported)</Label>
+            <Input
+              id="phone"
+              name="phone"
+              defaultValue={company?.phone ?? ""}
+              placeholder="+44 20 7946 0958"
+            />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -130,7 +152,7 @@ export function CompanyForm({ company }: { company?: Company }) {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
             <Label htmlFor="website">Website</Label>
             <Input
               id="website"
@@ -146,19 +168,28 @@ export function CompanyForm({ company }: { company?: Company }) {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="state">State</Label>
+            <Label htmlFor="state">State / Province / Region</Label>
             <Input id="state" name="state" defaultValue={company?.state ?? ""} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="zip">Postal / ZIP code</Label>
+            <Label htmlFor="zip">Postal / ZIP Code</Label>
             <Input id="zip" name="zip" defaultValue={company?.zip ?? ""} />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="country">Country</Label>
+            <Input
+              id="country"
+              name="country"
+              defaultValue={company?.country ?? ""}
+              placeholder="e.g., United Kingdom, India, Canada, US..."
+            />
           </div>
         </div>
 
-        <div className="flex flex-col gap-1.5"><Label htmlFor="country">Country</Label><Input id="country" name="country" defaultValue={company?.country ?? ""} placeholder="Country or region" /></div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="address_line1">Address</Label>
+          <Label htmlFor="address_line1">Street / Office Address</Label>
           <Input
             id="address_line1"
             name="address_line1"
@@ -167,21 +198,21 @@ export function CompanyForm({ company }: { company?: Company }) {
         </div>
       </section>
 
-      <details className="border-t border-border pt-6" open={Boolean(company?.dot_number || company?.mc_number || company?.fleet_size != null || company?.currently_hiring != null || company?.has_internal_recruiter != null)}>
-        <summary className="cursor-pointer text-sm font-semibold text-text-primary">Specialist details (optional)</summary>
+      <details className="rounded-xl border border-border bg-surface p-4">
+        <summary className="cursor-pointer text-xs font-semibold text-text-secondary">
+          Optional Fleet, Staffing &amp; Operations Attributes (if applicable)
+        </summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="dot_number">DOT number</Label>
+            <Label htmlFor="dot_number">DOT / Registry number</Label>
             <Input
               id="dot_number"
               name="dot_number"
               defaultValue={company?.dot_number ?? ""}
-              placeholder="1234567"
             />
           </div>
-
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="fleet_size">Fleet size</Label>
+            <Label htmlFor="fleet_size">Team / Fleet / Unit count</Label>
             <Input
               id="fleet_size"
               name="fleet_size"
@@ -190,10 +221,8 @@ export function CompanyForm({ company }: { company?: Company }) {
               defaultValue={company?.fleet_size ?? ""}
             />
           </div>
-
-          <div className="flex flex-col gap-1.5"><Label htmlFor="mc_number">MC number</Label><Input id="mc_number" name="mc_number" defaultValue={company?.mc_number ?? ""} /></div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="has_internal_recruiter">Has internal recruiter</Label>
+            <Label htmlFor="has_internal_recruiter">Has internal talent team</Label>
             <select
               id="has_internal_recruiter"
               name="has_internal_recruiter"
@@ -210,9 +239,8 @@ export function CompanyForm({ company }: { company?: Company }) {
               <option value="false">No</option>
             </select>
           </div>
-
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="currently_hiring">Currently hiring</Label>
+            <Label htmlFor="currently_hiring">Currently hiring / expanding</Label>
             <select
               id="currently_hiring"
               name="currently_hiring"
@@ -240,7 +268,7 @@ export function CompanyForm({ company }: { company?: Company }) {
           rows={4}
           defaultValue={company?.notes ?? ""}
           className="rounded-[8px] border border-border bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
-          placeholder="Anything worth remembering that doesn't fit elsewhere…"
+          placeholder="Context, goals, or requirements worth remembering…"
         />
       </section>
 

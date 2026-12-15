@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil, Brain, Target } from "lucide-react";
+import { Pencil, Brain, Target, Plus } from "lucide-react";
 import { getCompany } from "@/actions/companies";
+import { getCustomer360 } from "@/actions/customer-360";
 import { getRelationshipTimeline } from "@/actions/memory";
 import { CompanyFacts } from "@/components/companies/company-facts";
 import { CompanyAI } from "@/components/companies/company-ai";
 import { RelationshipTimeline } from "@/components/memory/relationship-timeline";
 import { CompanyDeactivateButton } from "@/components/companies/company-deactivate-button";
+import { Customer360Panel } from "@/components/sales-os/customer-360-panel";
 import { Button } from "@/components/ui/button";
-import { LEAD_STAGE_LABELS } from "@/types/company";
+import { LEAD_STAGE_LABELS, formatCompanySectorLabel } from "@/types/company";
 
 export async function generateMetadata({
   params,
@@ -27,7 +29,11 @@ export default async function CompanyProfilePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [result, timelineResult] = await Promise.all([getCompany(id), getRelationshipTimeline(id, 1, 10)]);
+  const [result, timelineResult, c360Result] = await Promise.all([
+    getCompany(id),
+    getRelationshipTimeline(id, 1, 10),
+    getCustomer360("company", id),
+  ]);
 
   if (!result.success) {
     if (result.code === "NOT_FOUND") notFound();
@@ -43,15 +49,30 @@ export default async function CompanyProfilePage({
   const company = result.data;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 md:px-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-text-primary">{company.name}</h1>
+          <h1 className="font-serif text-2xl font-semibold text-text-primary sm:text-3xl">
+            {company.name}
+          </h1>
           <p className="mt-1 text-sm text-text-secondary">
-            {LEAD_STAGE_LABELS[company.lead_stage]}
+            {[
+              LEAD_STAGE_LABELS[company.lead_stage],
+              formatCompanySectorLabel(company),
+              company.country,
+              company.preferred_currency,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link href={`/deals?new=1&companyId=${company.id}`}>
+            <Button size="sm">
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              New Deal
+            </Button>
+          </Link>
           <Link href={`/leads/${company.id}`}>
             <Button variant="secondary" size="sm">
               <Target className="h-3.5 w-3.5" aria-hidden="true" />
@@ -74,10 +95,12 @@ export default async function CompanyProfilePage({
         </div>
       </div>
 
+      {c360Result.success && <Customer360Panel data={c360Result.data} />}
+
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="order-2 lg:order-1">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-text-primary">Timeline</h2>
+            <h2 className="text-sm font-semibold text-text-primary">Unified Activity &amp; Fact Audit Timeline</h2>
             <Link href={`/relationships/${company.id}`} className="text-xs text-accent-primary hover:underline">
               View full relationship history →
             </Link>

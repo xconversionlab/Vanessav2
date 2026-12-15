@@ -7,6 +7,7 @@ import {
   FileText,
   Building2,
   Users,
+  UserCheck,
   Mail,
   GraduationCap,
   Brain,
@@ -18,6 +19,14 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Lock,
+  Kanban,
+  GitBranch,
+  Package,
+  CalendarClock,
+  BookOpen,
+  BarChart3,
+  BriefcaseBusiness,
+  Wand2,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type { FeatureKey, WorkspaceEntitlements } from "@/lib/billing/plans";
@@ -27,42 +36,71 @@ interface NavItem {
   label: string;
   icon: typeof LayoutDashboard;
   feature?: FeatureKey;
+  exact?: boolean;
 }
 
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: "Workspace",
+    label: "Command",
     items: [
-      { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-      { href: "/search", label: "Ask Vanessa", icon: Search },
-      { href: "/companies", label: "Companies", icon: Building2 },
-      { href: "/contacts", label: "Contacts", icon: Users },
+      { href: "/dashboard", label: "Command Center", icon: LayoutDashboard },
+      {
+        href: "/intelligence",
+        label: "Intelligence Hub",
+        icon: Wand2,
+        feature: "ask_vanessa_ai",
+      },
+      { href: "/search", label: "Search CRM", icon: Search },
     ],
   },
   {
-    label: "Sales intelligence",
+    label: "Customers & Deals",
     items: [
-      { href: "/leads", label: "Lead intelligence", icon: Target },
+      { href: "/deals", label: "Deals & Kanban", icon: Kanban },
+      { href: "/pipelines", label: "Pipelines", icon: GitBranch },
+      { href: "/customers", label: "Customers (B2C)", icon: UserCheck },
+      { href: "/companies", label: "Companies", icon: Building2 },
+      { href: "/contacts", label: "Contacts", icon: Users },
+      { href: "/catalog", label: "Products & Services", icon: Package },
+    ],
+  },
+  {
+    label: "Execution",
+    items: [
+      { href: "/activities", label: "Activities & Meetings", icon: CalendarClock },
+      { href: "/process", label: "Process Conversation", icon: FileText },
+      { href: "/emails", label: "Emails", icon: Mail },
+      { href: "/leads", label: "Lead Intelligence", icon: Target },
+    ],
+  },
+  {
+    label: "Insights & Coaching",
+    items: [
       {
         href: "/relationships",
         label: "Relationships",
         icon: Brain,
         feature: "relationship_memory",
       },
-      { href: "/process", label: "Process a call", icon: FileText },
-      { href: "/emails", label: "Emails", icon: Mail },
       {
         href: "/coaching",
-        label: "Coaching",
+        label: "Sales Coaching",
         icon: GraduationCap,
         feature: "coaching_intelligence",
       },
+      {
+        href: "/playbooks",
+        label: "Playbooks",
+        icon: BookOpen,
+        feature: "sales_playbooks",
+      },
+      { href: "/reports", label: "Reports & Analytics", icon: BarChart3 },
     ],
   },
   {
-    label: "Account & Plan",
+    label: "Workspace",
     items: [
-      { href: "/settings/business", label: "Business Profile", icon: Building2 },
+      { href: "/settings/business", label: "Business Profile", icon: BriefcaseBusiness },
       { href: "/settings/billing", label: "Plan & Usage", icon: CreditCard },
       {
         href: "/settings/team",
@@ -90,44 +128,51 @@ export function AppSidebar({
   const pathname = usePathname();
 
   return (
-    <aside className="hidden w-[228px] shrink-0 flex-col overflow-y-auto border-r border-border bg-surface md:flex xl:w-[250px]">
-      <Link href="/dashboard" className="flex min-h-[88px] items-center gap-3 px-6">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-primary text-white">
-          <Sparkles size={23} />
+    <aside className="hidden w-[236px] shrink-0 flex-col overflow-y-auto border-r border-border bg-surface md:flex xl:w-[258px]">
+      <Link href="/dashboard" className="flex min-h-[76px] items-center gap-3 border-b border-border/60 px-5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-primary text-white">
+          <Sparkles size={20} />
         </div>
-        <span className="font-serif text-2xl font-bold tracking-tight">
-          Vanessa<span className="text-accent-primary">.</span>
-        </span>
+        <div className="min-w-0">
+          <span className="font-serif text-xl font-bold tracking-tight text-text-primary">
+            Vanessa<span className="text-accent-primary">.</span>
+          </span>
+          <p className="truncate text-[10px] font-medium uppercase tracking-wider text-text-secondary">
+            Sales OS
+          </p>
+        </div>
       </Link>
 
-      <nav className="flex flex-1 flex-col gap-6 px-3 py-3" aria-label="Primary">
+      <nav className="flex flex-1 flex-col gap-5 px-3 py-4" aria-label="Primary">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+            <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-text-secondary">
               {group.label}
             </p>
-            <div className="flex flex-col gap-1">
-              {group.items.map(({ href, label, icon: Icon, feature }) => {
-                const active = pathname === href || pathname.startsWith(`${href}/`);
+            <div className="flex flex-col gap-0.5">
+              {group.items.map(({ href, label, icon: Icon, feature, exact }) => {
+                const active = exact
+                  ? pathname === href
+                  : pathname === href || pathname.startsWith(`${href}/`);
                 const locked = feature ? !entitlements.features[feature] : false;
                 return (
                   <Link
                     key={href}
                     href={href}
                     className={cn(
-                      "flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                      "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition",
                       active
                         ? "bg-[#EDE5FD] text-accent-primary"
                         : "text-text-secondary hover:bg-background hover:text-text-primary"
                     )}
                     aria-current={active ? "page" : undefined}
                   >
-                    <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex min-w-0 items-center gap-2.5">
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="truncate">{label}</span>
                     </span>
                     {href === "/settings/billing" ? (
-                      <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-[10px] font-semibold text-text-primary">
+                      <span className="shrink-0 font-mono text-[10px] font-semibold uppercase text-text-primary">
                         {entitlements.planName}
                       </span>
                     ) : locked ? (
@@ -145,13 +190,13 @@ export function AppSidebar({
 
         {isFounder && (
           <div>
-            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-accent-primary">
+            <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-accent-primary">
               Founder
             </p>
             <Link
               href="/admin"
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
+                "flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition",
                 pathname === "/admin" || pathname.startsWith("/admin/")
                   ? "bg-[#EDE5FD] text-accent-primary"
                   : "text-text-secondary hover:bg-background hover:text-text-primary"

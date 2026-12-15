@@ -9,7 +9,15 @@ export type FeatureKey =
   | "coaching_intelligence"
   | "relationship_memory"
   | "bulk_csv_import"
+  | "csv_export"
   | "deal_rescue_signals"
+  | "multi_pipeline"
+  | "ai_deal_autopsy"
+  | "ai_revenue_radar"
+  | "ai_matchmaker"
+  | "ai_sales_simulator"
+  | "sales_playbooks"
+  | "ask_vanessa_ai"
   | "email_automation"
   | "team_collaboration"
   | "advanced_analytics"
@@ -93,26 +101,122 @@ export const FEATURE_DEFINITIONS: Record<FeatureKey, FeatureDefinition> = {
   },
   bulk_csv_import: {
     key: "bulk_csv_import",
-    label: "Bulk CSV Lead Import & Rollback",
-    description: "Map, deduplicate and bulk-import company lists with one-click rollback.",
+    label: "Bulk CSV Import & Rollback",
+    description: "Map, deduplicate and bulk-import companies, customers, contacts, deals and catalogue items.",
     category: "Automation",
     minimumPlan: "studio",
     benefits: [
-      "Import hundreds of companies with automatic duplicate checks",
+      "Import multi-entity CSV lists with automatic duplicate checks",
       "Flexible column mapping with row-level validation reporting",
       "Safe one-click rollback for any imported batch",
+    ],
+  },
+  csv_export: {
+    key: "csv_export",
+    label: "Sanitized Multi-Entity CSV Export",
+    description: "Export companies, individual customers, deals and catalogues in formula-safe CSV files.",
+    category: "Automation",
+    minimumPlan: "studio",
+    benefits: [
+      "One-click sanitized CSV export across CRM records",
+      "Preserves multi-currency values and custom attributes",
+      "Protected against spreadsheet formula injection",
     ],
   },
   deal_rescue_signals: {
     key: "deal_rescue_signals",
     label: "Deal Rescue & Pipeline Signals",
-    description: "Spot aged opportunities stuck in open stages before momentum cools off.",
+    description: "Spot aged deals and stalled opportunities before momentum cools off.",
     category: "Analytics",
     minimumPlan: "studio",
     benefits: [
       "Automatic detection of stalled opportunities aged 14+ days",
-      "Prioritized rescue queue directly on your workspace overview",
+      "Prioritized rescue queue directly on your Command Center",
       "Zero manual spreadsheet auditing required",
+    ],
+  },
+  multi_pipeline: {
+    key: "multi_pipeline",
+    label: "Unlimited Custom Sales Pipelines",
+    description: "Run distinct sales pipelines for B2B, B2C, renewals, partnerships or product lines.",
+    category: "Automation",
+    minimumPlan: "studio",
+    benefits: [
+      "Create multiple pipelines with custom stages and probabilities",
+      "Separate lost-deal reasons and sales objectives per motion",
+      "Drag-and-drop Kanban and multi-currency tracking per pipeline",
+    ],
+  },
+  ai_deal_autopsy: {
+    key: "ai_deal_autopsy",
+    label: "AI Deal Autopsy",
+    description: "Forensic root-cause analysis of lost deals based on recorded conversations and signals.",
+    category: "AI Intelligence",
+    minimumPlan: "studio",
+    benefits: [
+      "Identifies root causes, missed buying signals and timing breakdowns",
+      "Generates reopen strategies grounded in real CRM history",
+      "Builds repeatable lessons learned across your team",
+    ],
+  },
+  ai_revenue_radar: {
+    key: "ai_revenue_radar",
+    label: "Revenue Radar & Relationship Pulse",
+    description: "Surfaces overlooked revenue opportunities, cooling relationships and cross-sell momentum.",
+    category: "AI Intelligence",
+    minimumPlan: "studio",
+    benefits: [
+      "Detects high-fit quiet accounts and repeat-deal candidates",
+      "Tracks Relationship Pulse across companies and individual buyers",
+      "Suggests timely re-engagement actions backed by CRM history",
+    ],
+  },
+  ai_matchmaker: {
+    key: "ai_matchmaker",
+    label: "AI Opportunity Matchmaker",
+    description: "Matches customer pain points and needs against your Products & Services Catalogue.",
+    category: "AI Intelligence",
+    minimumPlan: "studio",
+    benefits: [
+      "Ranks best-fit offerings from your live catalogue",
+      "Explains fit rationale and likely buyer objections",
+      "Links matched offerings directly into new or active deals",
+    ],
+  },
+  ai_sales_simulator: {
+    key: "ai_sales_simulator",
+    label: "Interactive AI Sales Simulator",
+    description: "Practice discovery, objection handling and negotiation with realistic buyer personas.",
+    category: "Coaching",
+    minimumPlan: "studio",
+    benefits: [
+      "Role-play against buyers tailored to your Business Profile",
+      "Receive real-time tactical coaching and phrasing tips",
+      "Safe practice environment before high-stakes calls",
+    ],
+  },
+  sales_playbooks: {
+    key: "sales_playbooks",
+    label: "Dynamic Sales Playbooks",
+    description: "Build structured discovery questions, objection handlers and qualification checklists.",
+    category: "Coaching",
+    minimumPlan: "studio",
+    benefits: [
+      "Tie playbooks directly to products, services or segments",
+      "Standardize opening scripts and qualification standards",
+      "Generate adaptive playbook drafts from your Business Profile",
+    ],
+  },
+  ask_vanessa_ai: {
+    key: "ask_vanessa_ai",
+    label: "Ask Vanessa Natural-Language CRM Q&A",
+    description: "Ask questions across your CRM and receive answers linking directly to verified records.",
+    category: "AI Intelligence",
+    minimumPlan: "studio",
+    benefits: [
+      "Queries real companies, customers, deals, promises and meetings",
+      "Clearly separates Verified Record facts from AI Inferences",
+      "Direct one-click links to underlying CRM records",
     ],
   },
   email_automation: {
@@ -198,7 +302,15 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
       coaching_intelligence: false,
       relationship_memory: false,
       bulk_csv_import: false,
+      csv_export: false,
       deal_rescue_signals: false,
+      multi_pipeline: false,
+      ai_deal_autopsy: false,
+      ai_revenue_radar: false,
+      ai_matchmaker: false,
+      ai_sales_simulator: false,
+      sales_playbooks: false,
+      ask_vanessa_ai: false,
       email_automation: false,
       team_collaboration: false,
       advanced_analytics: false,
@@ -210,7 +322,7 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
   studio: {
     id: "studio",
     name: "Studio",
-    tagline: "Full AI sales intelligence, coaching and relationship memory for solo pros.",
+    tagline: "Full AI sales intelligence, coaching and multi-pipeline control for solo pros.",
     priceMonthlyCents: 4900,
     seatLimit: 3,
     maxCompanies: 500,
@@ -223,7 +335,15 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
       coaching_intelligence: true,
       relationship_memory: true,
       bulk_csv_import: true,
+      csv_export: true,
       deal_rescue_signals: true,
+      multi_pipeline: true,
+      ai_deal_autopsy: true,
+      ai_revenue_radar: true,
+      ai_matchmaker: true,
+      ai_sales_simulator: true,
+      sales_playbooks: true,
+      ask_vanessa_ai: true,
       email_automation: false,
       team_collaboration: false,
       advanced_analytics: false,
@@ -235,7 +355,7 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
   team: {
     id: "team",
     name: "Team",
-    tagline: "Shared team collaboration, email automation and deeper sales analytics.",
+    tagline: "Shared team collaboration, email automation and multi-currency revenue analytics.",
     priceMonthlyCents: 14900,
     seatLimit: 8,
     maxCompanies: 2500,
@@ -248,7 +368,15 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
       coaching_intelligence: true,
       relationship_memory: true,
       bulk_csv_import: true,
+      csv_export: true,
       deal_rescue_signals: true,
+      multi_pipeline: true,
+      ai_deal_autopsy: true,
+      ai_revenue_radar: true,
+      ai_matchmaker: true,
+      ai_sales_simulator: true,
+      sales_playbooks: true,
+      ask_vanessa_ai: true,
       email_automation: true,
       team_collaboration: true,
       advanced_analytics: true,
@@ -273,7 +401,15 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
       coaching_intelligence: true,
       relationship_memory: true,
       bulk_csv_import: true,
+      csv_export: true,
       deal_rescue_signals: true,
+      multi_pipeline: true,
+      ai_deal_autopsy: true,
+      ai_revenue_radar: true,
+      ai_matchmaker: true,
+      ai_sales_simulator: true,
+      sales_playbooks: true,
+      ask_vanessa_ai: true,
       email_automation: true,
       team_collaboration: true,
       advanced_analytics: true,

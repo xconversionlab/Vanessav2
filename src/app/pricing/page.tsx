@@ -54,8 +54,8 @@ export default async function PricingPage() {
           </h1>
           <p className="mt-5 max-w-2xl leading-relaxed text-text-secondary">
             Every new account starts automatically on the Free plan — no credit card required.
-            Upgrade paths unlock advanced AI briefs, coaching, relationship memory, team seats and
-            admin governance.
+            Start with companies, individual B2C customers, your product catalogue, and a custom
+            sales pipeline, then scale into full AI revenue intelligence and team governance.
           </p>
 
           {!gatewayConfigured && (
@@ -78,21 +78,21 @@ export default async function PricingPage() {
               return (
                 <article
                   key={plan.id}
-                  className={`vanessa-panel flex flex-col p-6 ${
+                  className={`vanessa-panel flex flex-col justify-between p-6 ${
                     plan.id === "studio" ? "border-accent-primary/40 ring-1 ring-accent-primary/20" : ""
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-serif text-3xl font-semibold">{plan.name}</h2>
                     {isFree && (
-                      <span className="rounded-full bg-[#DDEBE2] px-2.5 py-0.5 text-xs font-semibold text-[#246344]">
+                      <span className="rounded-xl bg-[#DDEBE2] px-2.5 py-0.5 text-xs font-semibold text-[#246344]">
                         Always Free
                       </span>
                     )}
                   </div>
-                  <p className="mt-4 text-3xl font-semibold text-accent-primary">
+                  <p className="mt-4 font-mono text-3xl font-semibold tabular-nums text-accent-primary">
                     {formatPriceMonthly(plan.priceMonthlyCents)}
-                    <span className="text-sm font-medium text-text-secondary"> / month</span>
+                    <span className="font-sans text-sm font-medium text-text-secondary"> / month</span>
                   </p>
                   <p className="mt-3 text-sm leading-relaxed text-text-secondary">{plan.tagline}</p>
 
@@ -105,8 +105,8 @@ export default async function PricingPage() {
                     </p>
                     <p>
                       {plan.maxContacts === null
-                        ? "Unlimited contacts"
-                        : `Up to ${plan.maxContacts.toLocaleString()} contacts`}
+                        ? "Unlimited contacts & B2C customers"
+                        : `Up to ${plan.maxContacts.toLocaleString()} contacts & customers`}
                     </p>
                     <p>{plan.monthlyAiActions.toLocaleString()} AI actions / month</p>
                   </div>
@@ -114,7 +114,9 @@ export default async function PricingPage() {
                   <ul className="mt-4 flex-1 space-y-2 text-xs text-text-secondary">
                     <li className="flex items-start gap-2">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#246344]" />
-                      <span>Companies, contacts, pipeline stages, tasks &amp; follow-ups</span>
+                      <span>
+                        1 custom sales pipeline, Deals Kanban, Product Catalogue, Tasks &amp; Meetings
+                      </span>
                     </li>
                     {includedFeatures.map((key) => (
                       <li key={key} className="flex items-start gap-2">

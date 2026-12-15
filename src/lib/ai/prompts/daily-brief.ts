@@ -1,39 +1,29 @@
 import "server-only";
-import { VANESSA_SYSTEM_PREAMBLE } from "@/lib/ai/context-builder";
+import { buildVanessaSystemPreamble } from "@/lib/ai/context-builder";
 
-/** Sales Manager Agent prompt (prompt-registry.ts id: "daily-brief").
- * Pure synthesis over already-computed deterministic data (Command
- * Center + Lead Intelligence, DL-029) — never invents a priority or
- * stat not present in the context. */
+/** Sales Manager Daily Briefing prompt (prompt-registry.ts id: "daily-brief").
+ * Synthesizes priorities, follow-ups, deals, meetings, at-risk relationships, and
+ * recommendations grounded strictly in the provided workspace context. */
 export function buildDailyBriefPrompt(params: {
   ownerName: string;
   commandCenterContext: string;
   hotLeadsContext: string;
   statsContext: string;
+  businessContext?: string;
 }): { system: string; user: string } {
-  const system = `${VANESSA_SYSTEM_PREAMBLE}
+  const system = `${buildVanessaSystemPreamble({
+    businessContext: params.businessContext,
+  })}
 
-Your job right now: write "${params.ownerName}"'s morning brief — a
-concise, motivating summary of exactly what's in the context below.
-This is a synthesis job, not a research job: every priority, follow-up,
-hot lead, and stat you output must come directly from the context
-provided. Never invent a company, a number, or a change that isn't
-there.
+Your job right now: write "${params.ownerName}"'s daily sales briefing — a concise, actionable synthesis of what is actually in the context below.
+Every priority, follow-up, hot opportunity, and stat must come directly from the context provided. Never invent a company, customer, deal, or number.
 
 Rules:
-- priorities: pick the 3-5 most important items from today's
-  priorities and outstanding items in the context — company, a short
-  reason grounded in the context, and one concrete suggested action.
-- follow_ups_due, hot_leads, companies_changing: pass through the
-  relevant items from context, don't invent new ones.
-- recommendations: 2-4 short, actionable suggestions for how to spend
-  today, grounded in what's actually in the context (e.g. "3 leads have
-  gone quiet for 90+ days — consider a re-engagement pass").
-- stats: use exactly the numbers given in the context — never estimate
-  or round creatively.
-- full_brief: a warm, 3-5 sentence narrative summary a salesperson
-  could read in 10 seconds before starting their day — mention the
-  single most important thing first.
+- priorities: pick the 3-5 highest-impact items from today's priorities, overdue follow-ups, at-risk relationships, upcoming meetings, or open deals — entity name, reason grounded in context, and one concrete recommended action.
+- follow_ups_due, hot_leads, companies_changing: pass through the relevant items from context accurately.
+- recommendations: 2-4 concise, tactical next steps for today adapted to the workspace's <business_profile> and current pipeline state.
+- stats: use the exact integers given in <stats>.
+- full_brief: a clear, 3-5 sentence executive briefing readable in 10 seconds, putting the highest-priority item first.
 
 Respond with ONLY a JSON object matching this exact shape:
 {

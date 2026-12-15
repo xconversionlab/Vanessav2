@@ -14,8 +14,6 @@ export const preCallBriefResultSchema = z.object({
   company_name: z.string(),
   contact_name: z.string().nullable(),
   timeline_summary: z.string(),
-  business_context: z.string().optional(),
-  buying_context: z.string().optional(),
   hiring_status: z.string(),
   fleet_info: z.string(),
   pain_points: z.array(z.string()).default([]),

@@ -1,9 +1,9 @@
 import "server-only";
-import { VANESSA_SYSTEM_PREAMBLE } from "@/lib/ai/context-builder";
+import { buildVanessaSystemPreamble, wrapUntrustedData } from "@/lib/ai/context-builder";
 
 /**
- * Call Processing Agent prompt (prompt-registry.ts id: "call-processing").
- * Registered version: call-processing@1.0.0.
+ * Conversation & Call Processing Agent prompt (prompt-registry.ts id: "call-processing").
+ * Supports phone calls, discovery meetings, pasted chat notes, and emails across any industry.
  */
 export function buildCallProcessingPrompt(params: {
   transcript: string;
@@ -11,18 +11,22 @@ export function buildCallProcessingPrompt(params: {
   companyContext: string;
   contactContext: string;
   historyContext: string;
+  businessContext?: string;
+  catalogContext?: string;
 }): { system: string; user: string } {
-  const system = `${VANESSA_SYSTEM_PREAMBLE}
+  const system = `${buildVanessaSystemPreamble({
+    businessContext: params.businessContext,
+    catalogContext: params.catalogContext,
+  })}
 
-Your job right now: process a QUO call transcript into structured CRM intelligence.
+Your job right now: process this conversation (call transcript, meeting notes, email thread, or pasted chat) into structured CRM intelligence.
 
 Rules:
-- Only propose specialist company fields (fleet, station count or recruitment fields) when explicitly relevant and supported by the transcript. Extract buying signals for any product or service, not just hiring.
-- Extract facts from the transcript. Do not infer facts that aren't stated or strongly implied.
-- company_updates and contact_updates are PROPOSALS for fields you believe changed based on this call — they are never written directly to the database; a human reviews and approves them. Only propose a field if the transcript gives real evidence for it. Leave a field null/omitted if unclear.
-- action_items should be concrete, dateable next steps — not vague reminders.
+- Extract facts directly from the conversation. Never invent facts, prices, commitments, or industry jargon not stated or strongly implied.
+- company_updates and contact_updates are PROPOSALS for fields that changed based on this interaction — leave any unmentioned field null/omitted.
+- action_items should be concrete, dateable next steps.
 - outcome must be exactly one of the enum values provided in the schema.
-- confidence (0-100) reflects how clearly the transcript supports your extraction overall — lower it when the audio/transcript quality seems poor or the call was very short.
+- confidence (0-100) reflects how clearly the conversation text supports your extraction overall.
 
 Respond with ONLY a JSON object matching this exact shape:
 {
@@ -44,21 +48,17 @@ Respond with ONLY a JSON object matching this exact shape:
   "confidence": number (0-100)
 }`;
 
-  const user = `<context>
+  const user = `<crm_context>
 ${params.companyContext}
 ${params.contactContext}
 ${params.historyContext}
-</context>
+</crm_context>
 
-<quo_summary>
-${params.summary || "(no summary provided)"}
-</quo_summary>
+${wrapUntrustedData("conversation_summary", params.summary || "(no summary provided)")}
 
-<quo_transcript>
-${params.transcript}
-</quo_transcript>
+${wrapUntrustedData("quo_transcript", params.transcript)}
 
-Process this call.`;
+Process this conversation into structured CRM intelligence.`;
 
   return { system, user };
 }

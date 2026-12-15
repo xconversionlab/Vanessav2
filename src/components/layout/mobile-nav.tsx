@@ -8,6 +8,7 @@ import {
   FileText,
   Building2,
   Users,
+  UserCheck,
   Mail,
   MoreHorizontal,
   Brain,
@@ -17,25 +18,41 @@ import {
   CreditCard,
   UsersRound,
   SlidersHorizontal,
+  Kanban,
+  GitBranch,
+  Package,
+  CalendarClock,
+  BookOpen,
+  BarChart3,
+  BriefcaseBusiness,
+  Wand2,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
 const NAV = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/deals", label: "Deals", icon: Kanban },
+  { href: "/activities", label: "Tasks", icon: CalendarClock },
   { href: "/process", label: "Process", icon: FileText },
-  { href: "/companies", label: "Companies", icon: Building2 },
-  { href: "/contacts", label: "Contacts", icon: Users },
 ] as const;
 
 const MORE = [
-  { href: "/search", label: "Ask Vanessa", icon: Search },
-  { href: "/leads", label: "Lead intelligence", icon: Target },
+  { href: "/intelligence", label: "Intelligence Hub", icon: Wand2 },
+  { href: "/pipelines", label: "Pipelines", icon: GitBranch },
+  { href: "/customers", label: "Customers (B2C)", icon: UserCheck },
+  { href: "/companies", label: "Companies", icon: Building2 },
+  { href: "/contacts", label: "Contacts", icon: Users },
+  { href: "/catalog", label: "Products & Services", icon: Package },
+  { href: "/leads", label: "Lead Intelligence", icon: Target },
   { href: "/relationships", label: "Relationships", icon: Brain },
   { href: "/emails", label: "Emails", icon: Mail },
-  { href: "/coaching", label: "Coaching", icon: GraduationCap },
-  { href: "/settings/business", label: "Business Profile", icon: Building2 },
-      { href: "/settings/billing", label: "Plan & Usage", icon: CreditCard },
+  { href: "/coaching", label: "Sales Coaching", icon: GraduationCap },
+  { href: "/playbooks", label: "Playbooks", icon: BookOpen },
+  { href: "/reports", label: "Reports & Analytics", icon: BarChart3 },
+  { href: "/search", label: "Search CRM", icon: Search },
+  { href: "/settings/business", label: "Business Profile", icon: BriefcaseBusiness },
+  { href: "/settings/billing", label: "Plan & Usage", icon: CreditCard },
   { href: "/settings/team", label: "Team", icon: UsersRound },
 ] as const;
 
@@ -52,11 +69,11 @@ export function MobileNav({ isFounder = false }: { isFounder?: boolean }) {
     <>
       {open && (
         <div
-          className="fixed inset-x-0 bottom-16 z-50 rounded-t-3xl border border-border bg-surface p-4 shadow-xl md:hidden"
+          className="fixed inset-x-0 bottom-16 z-50 max-h-[75vh] overflow-y-auto rounded-t-3xl border border-border bg-surface p-4 shadow-xl md:hidden"
           id="mobile-more-menu"
         >
           <div className="mb-3 flex items-center justify-between">
-            <span className="font-semibold">More tools</span>
+            <span className="font-semibold">All CRM Modules</span>
             <button
               onClick={() => setOpen(false)}
               className="rounded-xl border border-border p-2"
@@ -73,14 +90,14 @@ export function MobileNav({ isFounder = false }: { isFounder?: boolean }) {
                 onClick={() => setOpen(false)}
                 aria-current={active(href) ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2 rounded-xl p-3 text-sm font-medium",
+                  "flex items-center gap-2 rounded-xl p-3 text-xs font-medium",
                   active(href)
                     ? "bg-[#EDE5FD] text-accent-primary"
                     : "bg-background text-text-secondary"
                 )}
               >
-                <Icon size={17} />
-                {label}
+                <Icon size={16} className="shrink-0" />
+                <span className="truncate">{label}</span>
               </Link>
             ))}
           </div>

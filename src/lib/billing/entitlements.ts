@@ -357,7 +357,9 @@ export async function refundAiActionQuota(
 
 export function parseDatabaseLimitError(errorMessage: string | null | undefined): string | null {
   if (!errorMessage) return null;
-  const match = errorMessage.match(/PLAN_LIMIT_EXCEEDED:(company_limit|contact_limit|seat_limit):(\d+)/);
+  const match = errorMessage.match(
+    /PLAN_LIMIT_EXCEEDED:(company_limit|contact_limit|seat_limit|pipeline_limit):(\d+)/
+  );
   if (!match) return null;
   const [, kind, limit] = match;
   if (kind === "company_limit") {
@@ -368,6 +370,9 @@ export function parseDatabaseLimitError(errorMessage: string | null | undefined)
   }
   if (kind === "seat_limit") {
     return `Your workspace has reached its limit of ${limit} team seat(s). Upgrade your plan to invite more members.`;
+  }
+  if (kind === "pipeline_limit") {
+    return `Your Free plan includes ${limit} customizable sales pipeline. Upgrade to Studio or higher to create unlimited pipelines.`;
   }
   return "Plan limit exceeded. Upgrade your plan to continue.";
 }

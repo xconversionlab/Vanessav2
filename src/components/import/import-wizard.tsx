@@ -2,36 +2,43 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { UploadCloud, ArrowRight, CheckCircle2, AlertTriangle } from "lucide-react";
-import { parseImportFile, executeImport } from "@/actions/import";
+import { UploadCloud, ArrowRight, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
+import { parseImportFile, executeImport, previewImportValidation } from "@/actions/import";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
-import { IMPORTABLE_FIELDS } from "@/types/lead-import";
-import type { ParseImportResult, ExecuteImportResult, ImportColumnMapping } from "@/types/lead-import";
+import {
+  ENTITY_IMPORTABLE_FIELDS,
+  IMPORT_ENTITY_LABELS,
+  type ImportEntityType,
+  type ParseImportResult,
+  type ExecuteImportResult,
+  type ImportRowError,
+} from "@/types/lead-import";
 
 type Step = "upload" | "map" | "results";
 
-/**
- * The whole import flow in one client component: upload → map columns →
- * results. Each step is a distinct render branch rather than separate
- * routes, since wizard state (parsed headers/preview, chosen mapping)
- * only needs to live for the duration of one sitting — Module 5's
- * "resume a pending import" affordance (see the import history list on
- * the page itself) is what handles the case where a user leaves and
- * comes back, not this component's own state.
- */
 export function ImportWizard() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("upload");
+  const [entityType, setEntityType] = useState<ImportEntityType>("companies");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const [parseResult, setParseResult] = useState<ParseImportResult | null>(null);
-  const [mapping, setMapping] = useState<Partial<ImportColumnMapping>>({});
+  const [mapping, setMapping] = useState<Record<string, string | null>>({});
+  const [validationPreview, setValidationPreview] = useState<{
+    totalRows: number;
+    validCount: number;
+    invalidCount: number;
+    errors: ImportRowError[];
+  } | null>(null);
   const [executeResult, setExecuteResult] = useState<ExecuteImportResult | null>(null);
+
+  const activeFields = ENTITY_IMPORTABLE_FIELDS[entityType];
 
   function handleUpload(formData: FormData) {
     setError(null);
+    formData.set("entityType", entityType);
     startTransition(async () => {
       const result = await parseImportFile(formData);
       if (!result.success) {
@@ -39,19 +46,34 @@ export function ImportWizard() {
         return;
       }
       setParseResult(result.data);
+      const targetEntity = result.data.entityType ?? entityType;
+      const fields = ENTITY_IMPORTABLE_FIELDS[targetEntity];
 
-      // Best-effort auto-mapping: match CSV headers to fields by loose
-      // name similarity, so the user usually only needs to confirm, not
-      // build the mapping from scratch.
-      const autoMapping: Partial<ImportColumnMapping> = {};
-      for (const field of IMPORTABLE_FIELDS) {
-        const match = result.data.headers.find((h) =>
-          h.toLowerCase().replace(/[\s_-]+/g, "") === field.key.toLowerCase().replace(/[\s_-]+/g, "")
+      const autoMapping: Record<string, string | null> = {};
+      for (const field of fields) {
+        const match = result.data.headers.find(
+          (h) =>
+            h.toLowerCase().replace(/[\s_-]+/g, "") ===
+            field.key.toLowerCase().replace(/[\s_-]+/g, "")
         );
         if (match) autoMapping[field.key] = match;
       }
       setMapping(autoMapping);
+      setValidationPreview(null);
       setStep("map");
+    });
+  }
+
+  function handleValidatePreview() {
+    if (!parseResult) return;
+    setError(null);
+    startTransition(async () => {
+      const res = await previewImportValidation(parseResult.importId, mapping, entityType);
+      if (!res.success) {
+        setError(res.error);
+        return;
+      }
+      setValidationPreview(res.data);
     });
   }
 
@@ -59,7 +81,7 @@ export function ImportWizard() {
     if (!parseResult) return;
     setError(null);
     startTransition(async () => {
-      const result = await executeImport(parseResult.importId, mapping);
+      const result = await executeImport(parseResult.importId, mapping, entityType);
       if (!result.success) {
         setError(result.error);
         return;
@@ -70,9 +92,29 @@ export function ImportWizard() {
     });
   }
 
+  const requiredKey = activeFields.find((f) => f.required)?.key ?? "name";
+
   if (step === "upload") {
     return (
       <form action={handleUpload} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="entityType" className="text-xs font-medium text-text-secondary">
+            What are you importing?
+          </label>
+          <select
+            id="entityType"
+            value={entityType}
+            onChange={(e) => setEntityType(e.target.value as ImportEntityType)}
+            className="h-10 rounded-[8px] border border-border bg-surface px-3 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+          >
+            {Object.entries(IMPORT_ENTITY_LABELS).map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <label
           htmlFor="file"
           className="flex cursor-pointer flex-col items-center gap-3 rounded-[8px] border-2 border-dashed border-border bg-surface p-10 text-center transition-colors hover:border-accent-primary/50"
@@ -80,7 +122,7 @@ export function ImportWizard() {
           <UploadCloud className="h-8 w-8 text-text-secondary" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium text-text-primary">
-              Click to choose a CSV file
+              Click to choose a CSV file for {IMPORT_ENTITY_LABELS[entityType]}
             </p>
             <p className="mt-1 text-xs text-text-secondary">
               Up to 5 MB, up to 1,000 rows. UTF-8 encoded.
@@ -107,23 +149,21 @@ export function ImportWizard() {
             <p>
               You already imported an identical file on{" "}
               {new Date(parseResult.duplicateFileWarning.importedAt).toLocaleDateString()}{" "}
-              ({parseResult.duplicateFileWarning.importedCount} companies). Continuing is
-              safe — matching rows will be skipped, not duplicated.
+              ({parseResult.duplicateFileWarning.importedCount} records). Matching rows will be skipped safely.
             </p>
           </div>
         )}
 
         <div>
           <h2 className="mb-1 text-sm font-semibold text-text-primary">
-            Map your columns
+            Map columns for {IMPORT_ENTITY_LABELS[entityType]}
           </h2>
           <p className="mb-4 text-sm text-text-secondary">
-            {parseResult.totalRows} rows found. Match each field to a column
-            from your file, or leave it unmapped to skip it.
+            {parseResult.totalRows} rows found. Match each field to a column from your CSV, then validate or import.
           </p>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            {IMPORTABLE_FIELDS.map((field) => (
+            {activeFields.map((field) => (
               <div key={field.key} className="flex flex-col gap-1.5">
                 <label className="text-sm text-text-primary" htmlFor={`map-${field.key}`}>
                   {field.label}
@@ -132,9 +172,10 @@ export function ImportWizard() {
                 <select
                   id={`map-${field.key}`}
                   value={mapping[field.key] ?? ""}
-                  onChange={(e) =>
-                    setMapping((prev) => ({ ...prev, [field.key]: e.target.value || null }))
-                  }
+                  onChange={(e) => {
+                    setMapping((prev) => ({ ...prev, [field.key]: e.target.value || null }));
+                    setValidationPreview(null);
+                  }}
                   className="h-10 rounded-[8px] border border-border bg-surface px-3 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                 >
                   <option value="">Don&apos;t import</option>
@@ -148,6 +189,24 @@ export function ImportWizard() {
             ))}
           </div>
         </div>
+
+        {validationPreview && (
+          <div className="rounded-[8px] border border-border bg-background p-4 text-xs">
+            <p className="flex items-center gap-2 font-semibold text-text-primary">
+              <ShieldCheck className="h-4 w-4 text-[#246344]" aria-hidden="true" />
+              Validation Check: {validationPreview.validCount} valid · {validationPreview.invalidCount} need attention
+            </p>
+            {validationPreview.errors.length > 0 && (
+              <ul className="mt-2 max-h-40 list-disc space-y-1 overflow-y-auto pl-4 text-danger">
+                {validationPreview.errors.map((err, i) => (
+                  <li key={i}>
+                    Row {err.row}: {err.message}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         {parseResult.preview.length > 0 && (
           <div>
@@ -181,11 +240,19 @@ export function ImportWizard() {
 
         <FormError message={error} />
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleValidatePreview}
+            disabled={isPending || !mapping[requiredKey]}
+          >
+            Validate rows first
+          </Button>
           <Button
             onClick={handleExecute}
             isLoading={isPending}
-            disabled={!mapping.name}
+            disabled={!mapping[requiredKey]}
           >
             Import {parseResult.totalRows} rows
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -200,13 +267,21 @@ export function ImportWizard() {
 
   if (step === "results" && executeResult) {
     const hasIssues = executeResult.errors.length > 0;
+    const destMap: Record<ImportEntityType, string> = {
+      companies: "/companies",
+      individual_customers: "/customers",
+      contacts: "/contacts",
+      deals: "/deals",
+      catalog_items: "/catalog",
+    };
+
     return (
       <div className="flex flex-col gap-6">
         <div className="flex items-center gap-3 rounded-[8px] border border-success/30 bg-success/5 p-4">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium text-text-primary">
-              Imported {executeResult.imported} companies
+              Imported {executeResult.imported} {IMPORT_ENTITY_LABELS[entityType].toLowerCase()}
             </p>
             <p className="text-sm text-text-secondary">
               {executeResult.skipped} skipped as duplicates ·{" "}
@@ -242,7 +317,9 @@ export function ImportWizard() {
         )}
 
         <div className="flex gap-3">
-          <Button onClick={() => router.push("/companies")}>View companies</Button>
+          <Button onClick={() => router.push(destMap[entityType])}>
+            View {IMPORT_ENTITY_LABELS[entityType]}
+          </Button>
           <Button
             variant="secondary"
             onClick={() => {
@@ -250,6 +327,7 @@ export function ImportWizard() {
               setParseResult(null);
               setExecuteResult(null);
               setMapping({});
+              setValidationPreview(null);
             }}
           >
             Import another file

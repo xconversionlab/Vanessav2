@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeLeadScore, computeUrgency, computePriority, countBuyingSignals, type ScoreInputs } from "./scoring";
+import { computeLeadScore, computeUrgency, computePriority, countHiringSignals, type ScoreInputs } from "./scoring";
 
 /**
  * Final-review test suite (Phase 9). These are the deterministic
@@ -16,7 +16,7 @@ const baseInputs: ScoreInputs = {
   daysSinceLastInteraction: null,
   outstandingPromiseCount: 0,
   outstandingFollowUpCount: 0,
-  recentBuyingSignalCount: 0,
+  recentHiringSignalCount: 0,
 };
 
 describe("computeLeadScore", () => {
@@ -59,7 +59,7 @@ describe("computeUrgency", () => {
       daysSinceLastInteraction: 500,
       outstandingPromiseCount: 50,
       outstandingFollowUpCount: 50,
-      recentBuyingSignalCount: 50,
+      recentHiringSignalCount: 50,
     });
     expect(extreme.score).toBeGreaterThanOrEqual(0);
     expect(extreme.score).toBeLessThanOrEqual(100);
@@ -76,10 +76,10 @@ describe("computePriority", () => {
   });
 });
 
-describe("countBuyingSignals", () => {
+describe("countHiringSignals", () => {
   it("counts product and service buying signals, one per interaction", () => {
     expect(
-      countBuyingSignals([
+      countHiringSignals([
         { ai_buying_signals: ["requested product demo", "budget approved"] },
         { ai_buying_signals: ["requested consulting proposal"] },
         { ai_buying_signals: [] },
@@ -88,6 +88,6 @@ describe("countBuyingSignals", () => {
   });
 
   it("tolerates null/malformed ai_buying_signals without throwing — AI columns are not guaranteed clean", () => {
-    expect(countBuyingSignals([{ ai_buying_signals: null }, { ai_buying_signals: undefined }])).toBe(0);
+    expect(countHiringSignals([{ ai_buying_signals: null }, { ai_buying_signals: undefined }])).toBe(0);
   });
 });

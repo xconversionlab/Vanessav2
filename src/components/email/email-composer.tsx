@@ -28,7 +28,7 @@ const EMAIL_TYPE_LABELS: Record<string, string> = {
   thank_you: "Thank-you",
   cold_outreach: "Cold outreach",
   relationship_follow_up: "Relationship follow-up",
-  recruiting: "Recruiting (specialist)",
+  recruiting: "Talent / Recruiting",
   proposal_follow_up: "Proposal follow-up",
   re_engagement: "Re-engagement",
   custom: "Custom",

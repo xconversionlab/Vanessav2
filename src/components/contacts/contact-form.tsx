@@ -7,7 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormError } from "@/components/ui/form-error";
-import { CONTACT_ROLE_LABELS, PREFERRED_CONTACT_METHOD_LABELS } from "@/types/contact";
+import {
+  CONTACT_ROLE_LABELS,
+  CUSTOMER_KIND_LABELS,
+  PREFERRED_CONTACT_METHOD_LABELS,
+} from "@/types/contact";
+import { COMMON_TIMEZONES, SUPPORTED_CURRENCIES } from "@/lib/intl/format";
 import type { ContactWithCompany } from "@/types/contact";
 
 interface CompanyOption {
@@ -15,13 +20,6 @@ interface CompanyOption {
   name: string;
 }
 
-/**
- * One form, two modes — same pattern as CompanyForm (Module 3). The
- * company selector is a plain <select> populated from a server-fetched
- * list passed in as a prop (companies.tsx's own list page fetches this),
- * not a client-side fetch — keeps data-fetching in Server Components per
- * Development-Guide.md's Component Rules.
- */
 export function ContactForm({
   contact,
   companies,
@@ -42,9 +40,13 @@ export function ContactForm({
       last_name: formData.get("last_name"),
       title: formData.get("title"),
       role: formData.get("role"),
+      customer_kind: formData.get("customer_kind") || "contact",
       phone: formData.get("phone"),
       email: formData.get("email"),
       linkedin_url: formData.get("linkedin_url"),
+      city: formData.get("city"),
+      country: formData.get("country"),
+      preferred_currency: formData.get("preferred_currency") || undefined,
       company_id: formData.get("company_id"),
       role_at_company: formData.get("role_at_company"),
       timezone: formData.get("timezone"),
@@ -63,7 +65,11 @@ export function ContactForm({
         return;
       }
 
-      router.push(`/contacts/${result.data.id}`);
+      const dest =
+        result.data.customer_kind === "individual_customer"
+          ? `/customers/${result.data.id}`
+          : `/contacts/${result.data.id}`;
+      router.push(dest);
       router.refresh();
     });
   }
@@ -71,7 +77,7 @@ export function ContactForm({
   return (
     <form action={handleSubmit} className="flex flex-col gap-6" noValidate>
       <section className="flex flex-col gap-4">
-        <h2 className="text-sm font-semibold text-text-primary">Contact facts</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Contact / Customer profile</h2>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
@@ -88,8 +94,19 @@ export function ContactForm({
             <Input id="last_name" name="last_name" defaultValue={contact?.last_name ?? ""} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="title">Title</Label>
-            <Input id="title" name="title" defaultValue={contact?.title ?? ""} />
+            <Label htmlFor="customer_kind">Record type</Label>
+            <select
+              id="customer_kind"
+              name="customer_kind"
+              defaultValue={contact?.customer_kind ?? "contact"}
+              className="h-10 rounded-[8px] border border-border bg-surface px-3 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            >
+              {Object.entries(CUSTOMER_KIND_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="role">Role</Label>
@@ -108,15 +125,47 @@ export function ContactForm({
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="phone">Phone</Label>
-            <Input id="phone" name="phone" defaultValue={contact?.phone ?? ""} />
+            <Label htmlFor="title">Title</Label>
+            <Input id="title" name="title" defaultValue={contact?.title ?? ""} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="phone">Phone (international supported)</Label>
+            <Input
+              id="phone"
+              name="phone"
+              defaultValue={contact?.phone ?? ""}
+              placeholder="+1 415 555 0199"
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="email">Email</Label>
             <Input id="email" name="email" type="email" defaultValue={contact?.email ?? ""} />
           </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="preferred_currency">Preferred Currency</Label>
+            <select
+              id="preferred_currency"
+              name="preferred_currency"
+              defaultValue={contact?.preferred_currency ?? "USD"}
+              className="h-10 rounded-[8px] border border-border bg-surface px-3 font-mono text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            >
+              {SUPPORTED_CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} — {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="city">City</Label>
+            <Input id="city" name="city" defaultValue={contact?.city ?? ""} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="country">Country</Label>
+            <Input id="country" name="country" defaultValue={contact?.country ?? ""} />
+          </div>
           <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="linkedin_url">LinkedIn URL</Label>
+            <Label htmlFor="linkedin_url">LinkedIn / Social URL</Label>
             <Input
               id="linkedin_url"
               name="linkedin_url"
@@ -128,7 +177,7 @@ export function ContactForm({
       </section>
 
       <section className="flex flex-col gap-4 border-t border-border pt-6">
-        <h2 className="text-sm font-semibold text-text-primary">Company</h2>
+        <h2 className="text-sm font-semibold text-text-primary">Company (Optional for Individual Consumers)</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="company_id">Current company</Label>
@@ -138,7 +187,7 @@ export function ContactForm({
               defaultValue={contact?.primary_company_id ?? ""}
               className="h-10 rounded-[8px] border border-border bg-surface px-3 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
             >
-              <option value="">No company linked</option>
+              <option value="">No company linked (B2C / independent)</option>
               {companies.map((company) => (
                 <option key={company.id} value={company.id}>
                   {company.name}
@@ -146,8 +195,7 @@ export function ContactForm({
               ))}
             </select>
             <p className="text-xs text-text-secondary">
-              Changing this preserves the contact&apos;s history at their
-              previous company.
+              Changing this preserves history at previous companies.
             </p>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -158,10 +206,10 @@ export function ContactForm({
       </section>
 
       <section className="flex flex-col gap-4 border-t border-border pt-6">
-        <h2 className="text-sm font-semibold text-text-primary">Preferences</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <h2 className="text-sm font-semibold text-text-primary">Communication Preferences</h2>
+        <div className="grid gap-4 sm:grid-cols-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="preferred_contact_method">Preferred contact method</Label>
+            <Label htmlFor="preferred_contact_method">Preferred method</Label>
             <select
               id="preferred_contact_method"
               name="preferred_contact_method"
@@ -177,12 +225,28 @@ export function ContactForm({
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
+            <Label htmlFor="timezone">Timezone</Label>
+            <select
+              id="timezone"
+              name="timezone"
+              defaultValue={contact?.timezone ?? ""}
+              className="h-10 rounded-[8px] border border-border bg-surface px-3 font-mono text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            >
+              <option value="">Workspace default</option>
+              {COMMON_TIMEZONES.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
             <Label htmlFor="best_time_to_call">Best time to reach them</Label>
             <Input
               id="best_time_to_call"
               name="best_time_to_call"
               defaultValue={contact?.best_time_to_call ?? ""}
-              placeholder="e.g. mornings, after 2pm EST"
+              placeholder="e.g. mornings"
             />
           </div>
         </div>

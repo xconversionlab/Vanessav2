@@ -1,1 +1,0 @@
-ALTER TABLE vanessa_private.complimentary_grants DROP CONSTRAINT complimentary_grants_claimed_user_id_fkey, ADD CONSTRAINT complimentary_grants_claimed_user_id_fkey FOREIGN KEY (claimed_user_id) REFERENCES auth.users(id) ON DELETE SET NULL;

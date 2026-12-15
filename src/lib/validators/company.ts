@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { COMPANY_TYPE_VALUES } from "@/types/company";
 
 /**
  * Company validators (Development-Guide.md naming: <domain><Verb>Schema).
@@ -15,17 +14,15 @@ const emptyToNull = (val: unknown) =>
 export const companyCreateSchema = z.object({
   name: z.string().trim().min(1, "Company name is required").max(255),
   company_type: z
-    .enum(COMPANY_TYPE_VALUES)
+    .enum(["amazon_dsp", "amazon_freight", "fedex_linehaul", "fedex_pickup_delivery", "other"])
     .default("other"),
-  industry: z.preprocess(emptyToNull, z.string().trim().max(150).nullable().optional()),
-  country: z.string().trim().min(1).max(100).optional(),
   dot_number: z.preprocess(emptyToNull, z.string().max(20).nullable().optional()),
   mc_number: z.preprocess(emptyToNull, z.string().max(20).nullable().optional()),
   fleet_size: z.preprocess(
     (v) => (v === "" || v === null || v === undefined ? undefined : Number(v)),
     z.number().int().min(0).nullable().optional()
   ),
-  phone: z.preprocess(emptyToNull, z.string().max(20).nullable().optional()),
+  phone: z.preprocess(emptyToNull, z.string().max(40).nullable().optional()),
   email: z.preprocess(
     emptyToNull,
     z.string().email("Enter a valid email").nullable().optional()
@@ -36,8 +33,17 @@ export const companyCreateSchema = z.object({
   ),
   address_line1: z.preprocess(emptyToNull, z.string().max(255).nullable().optional()),
   city: z.preprocess(emptyToNull, z.string().max(100).nullable().optional()),
-  state: z.preprocess(emptyToNull, z.string().max(50).nullable().optional()),
-  zip: z.preprocess(emptyToNull, z.string().max(20).nullable().optional()),
+  state: z.preprocess(emptyToNull, z.string().max(80).nullable().optional()),
+  zip: z.preprocess(emptyToNull, z.string().max(32).nullable().optional()),
+  country: z.preprocess(emptyToNull, z.string().max(100).optional()),
+  industry_label: z.preprocess(emptyToNull, z.string().max(120).nullable().optional()),
+  preferred_currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/)
+    .optional(),
+  custom_fields: z.record(z.string(), z.unknown()).optional(),
   owner_name: z.preprocess(emptyToNull, z.string().max(255).nullable().optional()),
   has_internal_recruiter: z.boolean().nullable().optional(),
   currently_hiring: z.boolean().nullable().optional(),
@@ -70,7 +76,7 @@ export const companyUpdateSchema = companyCreateSchema.partial().extend({
 export const companyFiltersSchema = z.object({
   search: z.string().trim().max(200).optional(),
   companyType: z
-    .enum(COMPANY_TYPE_VALUES)
+    .enum(["amazon_dsp", "amazon_freight", "fedex_linehaul", "fedex_pickup_delivery", "other"])
     .optional(),
   leadStage: z
     .enum([

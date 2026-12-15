@@ -9,14 +9,20 @@ import type { GroupedSearchResults } from "@/types/search";
 /** Static quick-launch actions (Module 12) — navigation shortcuts to
  * already-built pages, not new business logic. */
 const QUICK_ACTIONS = [
-  { id: "process", label: "Process a transcript", href: "/process" },
+  { id: "deals-new", label: "Create a deal", href: "/deals?new=1" },
+  { id: "deals", label: "Open deals & Kanban", href: "/deals" },
+  { id: "intelligence", label: "Ask Vanessa Intelligence Hub", href: "/intelligence" },
+  { id: "process", label: "Process a conversation", href: "/process" },
+  { id: "customers-new", label: "Add individual customer (B2C)", href: "/customers/new" },
   { id: "companies-new", label: "Add a company", href: "/companies/new" },
   { id: "contacts-new", label: "Add a contact", href: "/contacts/new" },
+  { id: "catalog", label: "Manage products & services", href: "/catalog" },
+  { id: "activities", label: "Activities, tasks & meetings", href: "/activities" },
   { id: "emails-compose", label: "Compose an email", href: "/emails/compose" },
-  { id: "coaching", label: "View coaching", href: "/coaching" },
-  { id: "relationships", label: "Search relationship memory", href: "/relationships/search" },
-  { id: "leads", label: "View leads", href: "/leads" },
-  { id: "dashboard", label: "Open dashboard", href: "/dashboard" },
+  { id: "playbooks", label: "Sales playbooks", href: "/playbooks" },
+  { id: "reports", label: "Reports & analytics", href: "/reports" },
+  { id: "business-profile", label: "Business profile settings", href: "/settings/business" },
+  { id: "dashboard", label: "Command Center", href: "/dashboard" },
 ];
 
 function resultHref(type: string, id: string): string {
@@ -25,6 +31,14 @@ function resultHref(type: string, id: string): string {
       return `/companies/${id}`;
     case "contact":
       return `/contacts/${id}`;
+    case "deal":
+      return `/deals/${id}`;
+    case "catalog_item":
+      return "/catalog";
+    case "meeting":
+      return "/activities?tab=meetings";
+    case "playbook":
+      return "/playbooks";
     case "interaction":
     case "coaching":
       return `/coaching/${id}`;
@@ -32,7 +46,7 @@ function resultHref(type: string, id: string): string {
     case "fact_change":
       return "/relationships";
     case "follow_up":
-      return "/dashboard";
+      return "/activities";
     case "email":
       return "/emails";
     default:

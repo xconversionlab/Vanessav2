@@ -4,11 +4,14 @@ import { redirect } from "next/navigation";
 import {
   ArrowRight,
   ArrowUpRight,
+  BriefcaseBusiness,
   Building2,
+  CalendarClock,
   CircleCheck,
   Clock,
   FileText,
   GraduationCap,
+  Kanban,
   Mail,
   Phone,
   Radar,
@@ -16,36 +19,55 @@ import {
   Sparkles,
   Target,
   Upload,
+  UserCheck,
+  Wand2,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import { getCommandCenterData, getPipelineSummary } from "@/actions/search";
 import { getTodaysBrief } from "@/actions/daily-brief";
 import { getDealRescue } from "@/actions/sales-signals";
+import { getBusinessProfile } from "@/actions/business-profile";
+import { getDeals } from "@/actions/pipelines";
+import { getExecutionHubData } from "@/actions/activities";
 import { isPrivateOwnerMode } from "@/lib/auth/mode";
 import { getWorkspaceOwnerName, requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
 import { hasFeature } from "@/lib/billing/plans";
+import { aggregateAmountsByCurrency, formatDateTimeRegional } from "@/lib/intl/format";
 import { DailyBriefCard } from "@/components/dashboard/daily-brief-card";
 import { FollowUpItem } from "@/components/dashboard/follow-up-item";
 import { PipelineSummary } from "@/components/dashboard/pipeline-summary";
 import { PromiseTracker } from "@/components/dashboard/promise-tracker";
 import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
 import { LEAD_STAGE_LABELS } from "@/types/company";
+import { BUSINESS_MODEL_LABELS, type BusinessModel } from "@/types/sales-os";
 import { RESCUE_THRESHOLD_DAYS } from "@/lib/sales/signals";
 
-export const metadata: Metadata = { title: "Overview — Vanessa" };
+export const metadata: Metadata = { title: "Command Center — Vanessa" };
 const action =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface px-4 py-2.5 text-sm font-medium hover:border-accent-primary hover:text-accent-primary";
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium hover:border-accent-primary hover:text-accent-primary";
 const listLink = "block rounded-xl px-2 py-3 hover:bg-background";
 
 export default async function DashboardPage() {
-  const [auth, dataResult, briefResult, pipelineResult, rescueResult] = await Promise.all([
+  const [
+    auth,
+    dataResult,
+    briefResult,
+    pipelineResult,
+    rescueResult,
+    profileResult,
+    openDealsResult,
+    executionResult,
+  ] = await Promise.all([
     requireAuthenticatedUser(),
     getCommandCenterData(),
     getTodaysBrief(),
     getPipelineSummary(),
     getDealRescue(),
+    getBusinessProfile(),
+    getDeals({ status: "open" }),
+    getExecutionHubData(),
   ]);
 
   const entitlements = auth
@@ -61,8 +83,14 @@ export default async function DashboardPage() {
   const d = dataResult.success ? dataResult.data : null;
   const pipeline = pipelineResult.success ? pipelineResult.data : null;
   const rescue = rescueResult.success ? rescueResult.data : null;
+  const businessProfile = profileResult.success ? profileResult.data : null;
+  const openDeals = openDealsResult.success ? openDealsResult.data : [];
+  const dealCurrencyTotals = aggregateAmountsByCurrency(openDeals);
+  const upcomingMeetings = (executionResult.success ? executionResult.data.meetings : [])
+    .filter((m) => m.status === "scheduled")
+    .slice(0, 4);
+
   const active = pipeline?.reduce((total, stage) => total + stage.count, 0);
-  const leads = pipeline?.find((s) => s.stage === "raw")?.count ?? 0;
   const followUps = d?.upcomingFollowUps.length;
   const promises = d?.outstandingPromises.length;
 
@@ -70,31 +98,46 @@ export default async function DashboardPage() {
   const canDealRescue = entitlements ? hasFeature(entitlements, "deal_rescue_signals") : true;
   const canCoaching = entitlements ? hasFeature(entitlements, "coaching_intelligence") : true;
   const canRelationships = entitlements ? hasFeature(entitlements, "relationship_memory") : true;
+  const timezone = businessProfile?.timezone || "UTC";
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-9 lg:py-9">
       <section className="vanessa-atmosphere overflow-hidden rounded-[24px] border border-border p-5 sm:p-8 lg:p-9">
-        <div className="grid items-center gap-6 lg:grid-cols-[1.05fr_.95fr]">
+        <div className="grid items-center gap-6 lg:grid-cols-[1.08fr_.92fr]">
           <div>
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-accent-primary">
-              <Sparkles size={15} /> Your sales workspace
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-accent-primary">
+              <Sparkles size={15} />
+              <span>
+                {businessProfile?.business_name
+                  ? `${businessProfile.business_name} · ${
+                      BUSINESS_MODEL_LABELS[businessProfile.business_model as BusinessModel] ??
+                      businessProfile.business_model.toUpperCase()
+                    } · ${businessProfile.default_currency}`
+                  : "Universal Sales & Relationship Intelligence OS"}
+              </span>
             </div>
             <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-              {firstName ? `Hey ${firstName}.` : "Your next move."}
+              {firstName ? `Hey ${firstName}.` : "Command Center."}
             </h1>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-text-secondary sm:text-base">
-              See what needs attention, reconnect with open opportunities and keep your
-              relationships moving.
+              Manage B2B companies, B2C customers, multi-currency deals, scheduled meetings, and
+              conversation intelligence from one connected workspace.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link
-                href="/process"
-                className="inline-flex items-center gap-2 rounded-full bg-accent-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-primary/90"
+                href="/deals?new=1"
+                className="inline-flex items-center gap-2 rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white hover:bg-accent-primary/90"
               >
-                <Phone size={16} /> Process a call
+                <Kanban size={16} /> New deal
+              </Link>
+              <Link href="/process" className={action}>
+                <Phone size={16} /> Process conversation
               </Link>
               <Link href="/companies/new" className={action}>
                 <Building2 size={16} /> Add company
+              </Link>
+              <Link href="/customers/new" className={action}>
+                <UserCheck size={16} /> Add customer (B2C)
               </Link>
               <Link href="/companies/import" className={action}>
                 <Upload size={16} /> Import CSV
@@ -102,11 +145,20 @@ export default async function DashboardPage() {
             </div>
           </div>
           <div className="rounded-[20px] border border-[#DDD4EE] bg-surface/95 p-4 sm:p-5">
-            <div className="flex items-center gap-2 font-semibold text-text-primary">
-              <Search size={18} className="text-accent-primary" /> Ask Vanessa
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold text-text-primary">
+                <Search size={18} className="text-accent-primary" /> Search &amp; Ask Vanessa
+              </div>
+              <Link
+                href="/intelligence"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-accent-primary hover:underline"
+              >
+                <Wand2 size={13} /> Intelligence Hub
+              </Link>
             </div>
             <p className="mt-2 text-sm text-text-secondary">
-              Find facts and context in your saved CRM records.
+              Search saved records instantly or open the Intelligence Hub for AI answers with
+              verified record citations.
             </p>
             <form action="/search" method="GET" className="mt-4 flex gap-2">
               <input
@@ -115,18 +167,24 @@ export default async function DashboardPage() {
                 minLength={2}
                 maxLength={200}
                 aria-label="Search workspace records"
-                placeholder="Search your records"
-                className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-3 text-sm focus:border-accent-primary"
+                placeholder="Search companies, customers, deals, products…"
+                className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-accent-primary"
               />
               <button
                 type="submit"
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-accent-primary px-3 text-white"
+                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-accent-primary px-3.5 text-white"
                 aria-label="Search"
               >
                 <ArrowRight size={18} />
               </button>
             </form>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Link
+                href="/deals"
+                className="inline-flex items-center gap-1 text-xs font-medium text-accent-primary"
+              >
+                Deals &amp; Kanban <ArrowUpRight size={12} aria-hidden="true" />
+              </Link>
               <Link
                 href="/leads"
                 className="inline-flex items-center gap-1 text-xs font-medium text-accent-primary"
@@ -134,15 +192,34 @@ export default async function DashboardPage() {
                 Lead intelligence <ArrowUpRight size={12} aria-hidden="true" />
               </Link>
               <Link
-                href="/relationships"
+                href="/settings/business"
                 className="inline-flex items-center gap-1 text-xs font-medium text-accent-primary"
               >
-                Relationship memory <ArrowUpRight size={12} aria-hidden="true" />
+                Business profile <ArrowUpRight size={12} aria-hidden="true" />
               </Link>
             </div>
           </div>
         </div>
       </section>
+
+      {!businessProfile && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent-primary/30 bg-[#F7F3FE] px-5 py-3.5 text-sm">
+          <div className="flex items-center gap-2.5">
+            <BriefcaseBusiness className="h-4 w-4 shrink-0 text-accent-primary" />
+            <p className="text-text-primary">
+              <strong className="font-semibold">Complete your Business Profile:</strong> tell Vanessa
+              what you sell, your ideal buyers, and operating currencies so every AI brief adapts to
+              your business.
+            </p>
+          </div>
+          <Link
+            href="/settings/business"
+            className="inline-flex items-center gap-1 font-semibold text-accent-primary hover:underline"
+          >
+            Configure Business Profile →
+          </Link>
+        </div>
+      )}
 
       {entitlements && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-5 py-3 text-xs text-text-secondary">
@@ -152,21 +229,21 @@ export default async function DashboardPage() {
             </span>
             <span>
               Companies:{" "}
-              <strong className="text-text-primary">
+              <strong className="font-mono tabular-nums text-text-primary">
                 {entitlements.usage.companiesCount}
                 {entitlements.maxCompanies !== null ? `/${entitlements.maxCompanies}` : " (Unlimited)"}
               </strong>
             </span>
             <span>
-              Contacts:{" "}
-              <strong className="text-text-primary">
+              Contacts &amp; Customers:{" "}
+              <strong className="font-mono tabular-nums text-text-primary">
                 {entitlements.usage.contactsCount}
                 {entitlements.maxContacts !== null ? `/${entitlements.maxContacts}` : " (Unlimited)"}
               </strong>
             </span>
             <span>
               AI actions:{" "}
-              <strong className="text-text-primary">
+              <strong className="font-mono tabular-nums text-text-primary">
                 {entitlements.aiActionsRemaining}/{entitlements.monthlyAiActions} left
               </strong>
             </span>
@@ -179,34 +256,68 @@ export default async function DashboardPage() {
 
       <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Metric
+          label="Open deals"
+          value={openDeals.length}
+          href="/deals"
+          icon={Kanban}
+          tone="bg-[#E9E2F7] text-[#6839AA]"
+        />
+        <Metric
           label="Active companies"
           value={active}
           href="/companies"
           icon={Building2}
-          tone="bg-[#E9E2F7] text-[#6839AA]"
-        />
-        <Metric
-          label="New leads"
-          value={pipeline ? leads : undefined}
-          href="/companies?leadStage=raw"
-          icon={Target}
           tone="bg-[#E3EBF7] text-[#285D9B]"
         />
         <Metric
-          label="Due follow-ups shown"
+          label="Due follow-ups"
           value={followUps}
-          href="#follow-ups"
+          href="/activities"
           icon={Clock}
           tone="bg-[#F8E7D1] text-[#945515]"
         />
         <Metric
-          label="Open promises shown"
+          label="Open promises"
           value={promises}
-          href="#promises"
+          href="/activities?tab=promises"
           icon={CircleCheck}
           tone="bg-[#DBEBDF] text-[#246344]"
         />
       </div>
+
+      {dealCurrencyTotals.length > 0 && (
+        <section
+          aria-label="Open pipeline value by currency"
+          className="mt-5 rounded-2xl border border-border bg-surface p-4"
+        >
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-text-secondary">
+              Open Deal Pipeline by Currency
+            </h2>
+            <Link href="/reports" className="text-xs font-semibold text-accent-primary hover:underline">
+              Full multi-currency analytics →
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            {dealCurrencyTotals.map((bucket) => (
+              <div
+                key={bucket.currency}
+                className="rounded-xl border border-border bg-background px-4 py-2.5"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+                  {bucket.currency} · {bucket.count} open
+                </p>
+                <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-text-primary">
+                  {bucket.formattedTotal}
+                </p>
+                <p className="text-[11px] font-mono tabular-nums text-text-secondary">
+                  Weighted: {bucket.formattedWeightedTotal}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {!dataResult.success && (
         <p
@@ -219,15 +330,48 @@ export default async function DashboardPage() {
       <div className="mt-6 grid items-start gap-5 xl:grid-cols-[1.05fr_.95fr]">
         <div className="space-y-5">
           <Section
-            title="Pipeline"
+            title="Account Pipeline"
             icon={Target}
-            subtitle="Active companies by recorded lead stage."
+            subtitle="Active companies by recorded qualification stage."
             href="/leads"
           >
             {pipelineResult.success ? (
               <PipelineSummary stages={pipelineResult.data} />
             ) : (
               <p className="text-sm text-danger">{pipelineResult.error}</p>
+            )}
+          </Section>
+          <Section
+            title="Upcoming meetings"
+            icon={CalendarClock}
+            subtitle={`Scheduled sessions displayed in ${timezone}.`}
+            href="/activities?tab=meetings"
+          >
+            {upcomingMeetings.length > 0 ? (
+              <div className="divide-y divide-border">
+                {upcomingMeetings.map((m) => (
+                  <Link key={m.id} href="/activities?tab=meetings" className={listLink}>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-medium text-text-primary">{m.title}</p>
+                      <span className="shrink-0 font-mono text-xs text-text-secondary">
+                        {formatDateTimeRegional(m.starts_at, timezone)}
+                      </span>
+                    </div>
+                    {(m.company_name || m.contact_name || m.deal_title) && (
+                      <p className="mt-1 text-xs text-text-secondary">
+                        {[m.company_name, m.contact_name, m.deal_title].filter(Boolean).join(" · ")}
+                      </p>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="py-3 text-sm text-text-secondary">
+                No upcoming meetings scheduled.{" "}
+                <Link href="/activities?tab=meetings" className="font-semibold text-accent-primary hover:underline">
+                  Schedule a meeting
+                </Link>
+              </p>
             )}
           </Section>
           <Section
@@ -259,7 +403,7 @@ export default async function DashboardPage() {
                         {LEAD_STAGE_LABELS[r.stage as keyof typeof LEAD_STAGE_LABELS] ?? r.stage}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#F8E7D1] px-2.5 py-1 text-xs font-semibold text-warning">
+                    <span className="shrink-0 rounded-xl bg-[#F8E7D1] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-warning">
                       {r.days} days
                     </span>
                   </Link>
@@ -296,7 +440,7 @@ export default async function DashboardPage() {
           <Section
             title="Daily intelligence"
             icon={Sparkles}
-            subtitle="Generate briefings from your workspace."
+            subtitle="Generate briefings from your workspace and Business Profile."
           >
             {!canDailyBrief ? (
               <LockedFeatureCard
@@ -315,6 +459,7 @@ export default async function DashboardPage() {
               title="Follow-up queue"
               icon={Clock}
               subtitle="Up to 10 earliest outstanding items due today or earlier."
+              href="/activities"
             >
               {d?.upcomingFollowUps.length ? (
                 <div className="divide-y divide-border">
@@ -340,7 +485,7 @@ export default async function DashboardPage() {
               title="Promise tracker"
               icon={CircleCheck}
               subtitle="Up to 10 most recent outstanding commitments."
-              href="/relationships"
+              href="/activities?tab=promises"
             >
               {d ? (
                 <PromiseTracker promises={d.outstandingPromises} />
@@ -398,36 +543,39 @@ export default async function DashboardPage() {
                 href={`/coaching/${c.interactionId}`}
                 className={listLink}
               >
-                <p className="text-sm font-medium">{c.companyName ?? "Unlinked company"}</p>
-                <p className="mt-1 text-xs text-text-secondary">
+                <p className="text-sm font-medium">{c.companyName ?? "Unlinked interaction"}</p>
+                <p className="mt-1 font-mono text-xs tabular-nums text-text-secondary">
                   {c.overallScore}/10 · {new Date(c.date).toLocaleDateString()}
                 </p>
               </Link>
             ))
           ) : (
             <p className="py-3 text-sm text-text-secondary">
-              {d ? "Process a call to build coaching history." : "Coaching unavailable."}
+              {d ? "Process a conversation to build coaching history." : "Coaching unavailable."}
             </p>
           )}
         </Section>
-        <Section title="Recent calls" icon={FileText} href="/process">
+        <Section title="Recent conversations" icon={FileText} href="/process">
           {d?.recentlyProcessedCalls.length ? (
             d.recentlyProcessedCalls.map((c) => (
               <div key={c.interactionId} className="px-2 py-3">
-                <p className="text-sm font-medium">{c.companyName ?? "Unlinked company"}</p>
-                <p className="mt-1 text-xs text-text-secondary">
+                <p className="text-sm font-medium">{c.companyName ?? "Unlinked conversation"}</p>
+                <p className="mt-1 font-mono text-xs text-text-secondary">
                   {new Date(c.occurredAt).toLocaleDateString()}
                 </p>
               </div>
             ))
           ) : (
             <p className="py-3 text-sm text-text-secondary">
-              {d ? "No processed calls yet." : "Call history unavailable."}
+              {d ? "No processed conversations yet." : "Conversation history unavailable."}
             </p>
           )}
         </Section>
       </div>
-      <div className="mt-6 flex justify-end">
+      <div className="mt-6 flex justify-end gap-2">
+        <Link className={action} href="/intelligence">
+          <Wand2 size={16} /> Intelligence Hub
+        </Link>
         <Link className={action} href="/emails/compose">
           <Mail size={16} /> Compose email
         </Link>
