@@ -202,19 +202,26 @@ CREATE POLICY "Owners can update their workspace"
 ALTER TABLE workspace_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspace_members FORCE ROW LEVEL SECURITY;
 
+CREATE SCHEMA IF NOT EXISTS vanessa_private;
+REVOKE ALL ON SCHEMA vanessa_private FROM PUBLIC;
+GRANT USAGE ON SCHEMA vanessa_private TO authenticated;
+CREATE FUNCTION vanessa_private.owns_workspace(p_workspace_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $ SELECT EXISTS(SELECT 1 FROM public.workspaces WHERE id = p_workspace_id AND owner_user_id = auth.uid()) $;
+REVOKE ALL ON FUNCTION vanessa_private.owns_workspace(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION vanessa_private.owns_workspace(uuid) TO authenticated;
+
 CREATE POLICY "Workspace owners and members can view team roster"
   ON workspace_members FOR SELECT
   TO authenticated
   USING (
     user_id = auth.uid()
-    OR workspace_id IN (SELECT id FROM workspaces WHERE owner_user_id = auth.uid())
+    OR vanessa_private.owns_workspace(workspace_id)
   );
 
 CREATE POLICY "Workspace owners can manage non-owner seats"
   ON workspace_members FOR INSERT
   TO authenticated
   WITH CHECK (
-    workspace_id IN (SELECT id FROM workspaces WHERE owner_user_id = auth.uid())
+    vanessa_private.owns_workspace(workspace_id)
     AND role != 'owner'
   );
 
@@ -222,11 +229,11 @@ CREATE POLICY "Workspace owners can update non-owner seats"
   ON workspace_members FOR UPDATE
   TO authenticated
   USING (
-    workspace_id IN (SELECT id FROM workspaces WHERE owner_user_id = auth.uid())
+    vanessa_private.owns_workspace(workspace_id)
     AND role != 'owner'
   )
   WITH CHECK (
-    workspace_id IN (SELECT id FROM workspaces WHERE owner_user_id = auth.uid())
+    vanessa_private.owns_workspace(workspace_id)
     AND role != 'owner'
   );
 
@@ -353,7 +360,7 @@ CREATE POLICY "Workspace owners can view workspace audit logs"
   ON workspace_audit_logs FOR SELECT
   TO authenticated
   USING (
-    workspace_id IN (SELECT id FROM workspaces WHERE owner_user_id = auth.uid())
+    vanessa_private.owns_workspace(workspace_id)
   );
 
 CREATE TABLE auth_rate_limits (
@@ -399,7 +406,7 @@ BEGIN
     SET updated_at = workspaces.updated_at
   RETURNING id INTO v_workspace_id;
 
-  IF p_email IS NOT NULL AND length(trim(p_email)) > 0 THEN
+  IF p_email IS NOT NULL AND length(trim(p_email)) > 0 AND NOT EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = v_workspace_id AND user_id = p_user_id AND role = 'owner' AND status = 'active') THEN
     INSERT INTO workspace_members (workspace_id, user_id, invited_email, role, status)
     VALUES (v_workspace_id, p_user_id, lower(trim(p_email)), 'owner', 'active')
     ON CONFLICT (workspace_id, lower(invited_email)) WHERE status != 'revoked'
@@ -830,6 +837,8 @@ END;
 $$;
 
 -- ── 9. Grants for newly created tables & RPCs ─────────────────────
+REVOKE ALL ON subscription_plans, workspaces, workspace_members, workspace_subscriptions, ai_usage_periods, workspace_audit_logs, founder_admins, admin_audit_logs, auth_rate_limits FROM anon, authenticated;
+
 GRANT SELECT ON subscription_plans TO authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON subscription_plans TO service_role;
 GRANT SELECT, UPDATE ON workspaces TO authenticated;
@@ -844,13 +853,15 @@ GRANT SELECT ON workspace_audit_logs TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON workspace_audit_logs TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON founder_admins, admin_audit_logs, auth_rate_limits TO service_role;
 
-REVOKE ALL ON FUNCTION provision_user_workspace(uuid, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION provision_user_workspace(uuid, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION provision_user_workspace(uuid, text, text) TO service_role;
-REVOKE ALL ON FUNCTION consume_ai_action(uuid, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION consume_ai_action(uuid, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION consume_ai_action(uuid, integer) TO authenticated, service_role;
-REVOKE ALL ON FUNCTION refund_ai_action(uuid, integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION refund_ai_action(uuid, integer) TO authenticated, service_role;
-REVOKE ALL ON FUNCTION reset_monthly_ai_quotas() FROM PUBLIC;
+REVOKE ALL ON FUNCTION refund_ai_action(uuid, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION refund_ai_action(uuid, integer) TO service_role;
+REVOKE ALL ON FUNCTION reset_monthly_ai_quotas() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION reset_monthly_ai_quotas() TO service_role;
-REVOKE ALL ON FUNCTION check_rate_limit(text, integer, integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION check_rate_limit(text, integer, integer) TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION check_rate_limit(text, integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION check_rate_limit(text, integer, integer) TO service_role;
+
+REVOKE ALL ON FUNCTION handle_new_user_freemium(), enforce_company_limit(), enforce_contact_limit(), enforce_seat_limit() FROM PUBLIC, anon, authenticated;
