@@ -14,7 +14,7 @@ const emptyToNull = (val: unknown) =>
 export const companyCreateSchema = z.object({
   name: z.string().trim().min(1, "Company name is required").max(255),
   company_type: z
-    .enum(["amazon_dsp", "amazon_freight", "fedex_linehaul", "fedex_pickup_delivery", "other"])
+    .enum(["services","products","products_and_services","software_saas","retail_ecommerce","manufacturing","wholesale_distribution","professional_services","financial_services","healthcare","education","real_estate","hospitality","logistics","nonprofit","public_sector","amazon_dsp","amazon_freight","fedex_linehaul","fedex_pickup_delivery","other"])
     .default("other"),
   dot_number: z.preprocess(emptyToNull, z.string().max(20).nullable().optional()),
   mc_number: z.preprocess(emptyToNull, z.string().max(20).nullable().optional()),
@@ -76,7 +76,7 @@ export const companyUpdateSchema = companyCreateSchema.partial().extend({
 export const companyFiltersSchema = z.object({
   search: z.string().trim().max(200).optional(),
   companyType: z
-    .enum(["amazon_dsp", "amazon_freight", "fedex_linehaul", "fedex_pickup_delivery", "other"])
+    .enum(["services","products","products_and_services","software_saas","retail_ecommerce","manufacturing","wholesale_distribution","professional_services","financial_services","healthcare","education","real_estate","hospitality","logistics","nonprofit","public_sector","amazon_dsp","amazon_freight","fedex_linehaul","fedex_pickup_delivery","other"])
     .optional(),
   leadStage: z
     .enum([

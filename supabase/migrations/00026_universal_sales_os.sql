@@ -107,7 +107,7 @@ CREATE POLICY "Users see own business_profiles"
   ON business_profiles FOR ALL
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND (business_profiles.workspace_id IS NULL OR EXISTS (SELECT 1 FROM public.workspaces ref WHERE ref.id = business_profiles.workspace_id AND ref.owner_user_id = auth.uid())));
 
 -- ── 3. Products & Services Catalogue ──────────────────────────────
 CREATE TABLE IF NOT EXISTS catalog_items (
@@ -154,7 +154,7 @@ CREATE POLICY "Users see own catalog_items"
   ON catalog_items FOR ALL
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND (catalog_items.workspace_id IS NULL OR EXISTS (SELECT 1 FROM public.workspaces ref WHERE ref.id = catalog_items.workspace_id AND ref.owner_user_id = auth.uid())));
 
 -- ── 4. Multi-Pipeline Architecture & Stages ───────────────────────
 CREATE TABLE IF NOT EXISTS sales_pipelines (
@@ -196,7 +196,7 @@ CREATE POLICY "Users see own sales_pipelines"
   ON sales_pipelines FOR ALL
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND (sales_pipelines.workspace_id IS NULL OR EXISTS (SELECT 1 FROM public.workspaces ref WHERE ref.id = sales_pipelines.workspace_id AND ref.owner_user_id = auth.uid())));
 
 CREATE TABLE IF NOT EXISTS pipeline_stages (
   id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -230,7 +230,7 @@ CREATE POLICY "Users see own pipeline_stages"
   ON pipeline_stages FOR ALL
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND (pipeline_stages.pipeline_id IS NULL OR EXISTS (SELECT 1 FROM public.sales_pipelines ref WHERE ref.id = pipeline_stages.pipeline_id AND ref.user_id = auth.uid())));
 
 -- Enforce Free plan 1 active pipeline cap at database layer; Studio+ unlimited.
 CREATE OR REPLACE FUNCTION enforce_pipeline_limit()
@@ -244,6 +244,7 @@ DECLARE
   v_multi_allowed boolean := false;
   v_count integer;
 BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended(NEW.user_id::text, 1426));
   IF NEW.is_active IS NOT TRUE THEN
     RETURN NEW;
   END IF;
@@ -342,7 +343,7 @@ CREATE POLICY "Users see own deals"
   ON deals FOR ALL
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND (deals.workspace_id IS NULL OR EXISTS (SELECT 1 FROM public.workspaces ref WHERE ref.id = deals.workspace_id AND ref.owner_user_id = auth.uid())) AND (deals.pipeline_id IS NULL OR EXISTS (SELECT 1 FROM public.sales_pipelines ref WHERE ref.id = deals.pipeline_id AND ref.user_id = auth.uid())) AND (deals.stage_id IS NULL OR EXISTS (SELECT 1 FROM public.pipeline_stages ref WHERE ref.id = deals.stage_id AND ref.user_id = auth.uid() AND ref.pipeline_id=deals.pipeline_id)) AND (deals.company_id IS NULL OR EXISTS (SELECT 1 FROM public.companies ref WHERE ref.id = deals.company_id AND ref.user_id = auth.uid())) AND (deals.contact_id IS NULL OR EXISTS (SELECT 1 FROM public.contacts ref WHERE ref.id = deals.contact_id AND ref.user_id = auth.uid())));
 
 CREATE TABLE IF NOT EXISTS deal_items (
   id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -369,7 +370,7 @@ CREATE POLICY "Users see own deal_items"
   ON deal_items FOR ALL
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND (deal_items.deal_id IS NULL OR EXISTS (SELECT 1 FROM public.deals ref WHERE ref.id = deal_items.deal_id AND ref.user_id = auth.uid())) AND (deal_items.catalog_item_id IS NULL OR EXISTS (SELECT 1 FROM public.catalog_items ref WHERE ref.id = deal_items.catalog_item_id AND ref.user_id = auth.uid())));
 
 CREATE TABLE IF NOT EXISTS deal_autopsies (
   id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -403,7 +404,7 @@ CREATE POLICY "Users see own deal_autopsies"
   ON deal_autopsies FOR ALL
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND (deal_autopsies.deal_id IS NULL OR EXISTS (SELECT 1 FROM public.deals ref WHERE ref.id = deal_autopsies.deal_id AND ref.user_id = auth.uid())));
 
 -- Link existing activity tables optionally to deals
 ALTER TABLE action_items ADD COLUMN IF NOT EXISTS deal_id uuid NULL REFERENCES deals(id) ON DELETE SET NULL;
@@ -461,7 +462,7 @@ CREATE POLICY "Users see own meetings"
   ON meetings FOR ALL
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND (meetings.workspace_id IS NULL OR EXISTS (SELECT 1 FROM public.workspaces ref WHERE ref.id = meetings.workspace_id AND ref.owner_user_id = auth.uid())) AND (meetings.company_id IS NULL OR EXISTS (SELECT 1 FROM public.companies ref WHERE ref.id = meetings.company_id AND ref.user_id = auth.uid())) AND (meetings.contact_id IS NULL OR EXISTS (SELECT 1 FROM public.contacts ref WHERE ref.id = meetings.contact_id AND ref.user_id = auth.uid())) AND (meetings.deal_id IS NULL OR EXISTS (SELECT 1 FROM public.deals ref WHERE ref.id = meetings.deal_id AND ref.user_id = auth.uid())));
 
 CREATE TABLE IF NOT EXISTS sales_playbooks (
   id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -506,7 +507,7 @@ CREATE POLICY "Users see own sales_playbooks"
   ON sales_playbooks FOR ALL
   TO authenticated
   USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  WITH CHECK (auth.uid() = user_id AND (sales_playbooks.workspace_id IS NULL OR EXISTS (SELECT 1 FROM public.workspaces ref WHERE ref.id = sales_playbooks.workspace_id AND ref.owner_user_id = auth.uid())) AND (sales_playbooks.catalog_item_id IS NULL OR EXISTS (SELECT 1 FROM public.catalog_items ref WHERE ref.id = sales_playbooks.catalog_item_id AND ref.user_id = auth.uid())));
 
 -- ── 7. Default Pipeline Provisioner & Additive Plan Flags ─────────
 CREATE OR REPLACE FUNCTION provision_default_pipeline(
@@ -527,6 +528,13 @@ BEGIN
     RAISE EXCEPTION 'p_user_id is required';
   END IF;
 
+  IF auth.role() <> 'service_role' AND auth.uid() IS DISTINCT FROM p_user_id THEN
+    RAISE EXCEPTION 'Unauthorized' USING ERRCODE = '42501';
+  END IF;
+  IF v_ws_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.workspaces WHERE id=v_ws_id AND owner_user_id=p_user_id) THEN
+    RAISE EXCEPTION 'Invalid workspace' USING ERRCODE = '42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_user_id::text, 1426));
   SELECT id INTO v_pipeline_id
   FROM sales_pipelines
   WHERE user_id = p_user_id AND is_active = true
@@ -797,3 +805,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON business_profiles, catalog_items, sales_
 REVOKE ALL ON FUNCTION provision_default_pipeline(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION provision_default_pipeline(uuid, uuid) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION enforce_pipeline_limit() FROM PUBLIC, anon, authenticated;
+
+-- Backward-compatible migration from the earlier industry-neutral release.
+ALTER TABLE public.companies ADD COLUMN IF NOT EXISTS industry text CHECK (char_length(industry) <= 150);
+ALTER TABLE public.workspaces ADD COLUMN IF NOT EXISTS sales_context text CHECK (char_length(sales_context) <= 2000);
+UPDATE public.companies SET industry_label=industry WHERE industry_label IS NULL AND industry IS NOT NULL;
+INSERT INTO public.business_profiles(workspace_id,user_id,business_name,products_summary)
+SELECT id,owner_user_id,name,sales_context FROM public.workspaces WHERE sales_context IS NOT NULL AND btrim(sales_context) <> '' ON CONFLICT DO NOTHING;

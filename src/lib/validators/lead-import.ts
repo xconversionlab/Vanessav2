@@ -30,9 +30,7 @@ export const columnMappingSchema = z.object({
   notes: z.string().nullable().optional(),
 });
 
-const COMPANY_TYPE_VALUES = [
-  "amazon_dsp", "amazon_freight", "fedex_linehaul", "fedex_pickup_delivery", "other",
-] as const;
+const COMPANY_TYPE_VALUES = ["services","products","products_and_services","software_saas","retail_ecommerce","manufacturing","wholesale_distribution","professional_services","financial_services","healthcare","education","real_estate","hospitality","logistics","nonprofit","public_sector","amazon_dsp","amazon_freight","fedex_linehaul","fedex_pickup_delivery","other"] as const;
 
 function parseYesNo(value: string | undefined): boolean | null {
   if (!value) return null;
@@ -98,7 +96,7 @@ export function applyMapping(
   return {
     name: get(mapping.name) ?? "",
     company_type: normalizeCompanyType(get(mapping.company_type)),
-    industry_label: get(mapping.industry_label) ?? null,
+    industry_label: get(mapping.industry_label) ?? (normalizeCompanyType(get(mapping.company_type)) === "other" ? get(mapping.company_type) ?? null : null),
     country: get(mapping.country) ?? null,
     preferred_currency:
       currencyCell && /^[A-Z]{3}$/.test(currencyCell) ? currencyCell : null,
