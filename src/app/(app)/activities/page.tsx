@@ -23,7 +23,7 @@ export default async function ActivitiesPage({
       </div>
     );
   }
-  const { supabase, user } = auth;
+  const { supabase } = auth;
 
   const [hubRes, profileRes, companiesRes, contactsRes, dealsRes] = await Promise.all([
     getExecutionHubData(),
@@ -31,21 +31,18 @@ export default async function ActivitiesPage({
     supabase
       .from("companies")
       .select("id, name")
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("name", { ascending: true })
       .limit(100),
     supabase
       .from("contacts")
       .select("id, first_name, last_name")
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("first_name", { ascending: true })
       .limit(100),
     supabase
       .from("deals")
       .select("id, title")
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("updated_at", { ascending: false })
       .limit(100),

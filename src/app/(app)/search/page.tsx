@@ -8,11 +8,17 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const { q } = await searchParams;
   const initialQuery = typeof q === "string" ? q.slice(0, 200) : "";
   const [savedResult, historyResult] = await Promise.all([listSavedSearches(), getSearchHistory()]);
+  const loadError = !savedResult.success ? savedResult.error : !historyResult.success ? historyResult.error : null;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 md:px-6">
       <h1 className="mb-6 text-xl font-bold text-text-primary">Ask Vanessa</h1>
       <p className="mb-4 text-sm text-text-secondary">Search saved records, contacts, conversations and promises. Results come directly from your workspace.</p>
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
+          {loadError}
+        </div>
+      )}
       <SearchPageClient
         initialQuery={initialQuery}
         initialSavedSearches={savedResult.success ? savedResult.data : []}

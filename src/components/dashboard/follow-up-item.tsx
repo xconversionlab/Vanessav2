@@ -34,7 +34,7 @@ export function FollowUpItem({ id, title, companyName, dueDate }: { id: string; 
         aria-label={`Mark "${title}" complete`}
         className="mt-0.5 shrink-0 text-text-secondary hover:text-success disabled:opacity-50"
       >
-        {isPending ? <CheckCircle2 className="h-4 w-4 animate-pulse text-success" aria-hidden="true" /> : <Circle className="h-4 w-4" aria-hidden="true" />}
+        {isPending ? <CheckCircle2 className="h-4 w-4 text-[#15572E]" aria-hidden="true" /> : <Circle className="h-4 w-4" aria-hidden="true" />}
       </button>
       <div className="min-w-0">
         <p className="text-sm text-text-primary">{title}</p>

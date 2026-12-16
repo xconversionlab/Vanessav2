@@ -14,14 +14,13 @@ export default async function RelationshipsPage() {
   if (!auth) {
     return null;
   }
-  const { supabase, user } = auth;
+  const { supabase } = auth;
 
   const [insightsResult, companiesResult] = await Promise.all([
     getMemoryInsights(),
     supabase
       .from("companies")
       .select("id, name, ai_relationship_score")
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("updated_at", { ascending: false })
       .limit(20),
@@ -68,7 +67,7 @@ export default async function RelationshipsPage() {
               >
                 <span className="text-sm font-medium text-text-primary">{c.name}</span>
                 {c.ai_relationship_score !== null && (
-                  <span className="rounded-full bg-accent-primary/15 px-2.5 py-1 text-xs font-medium text-accent-primary">
+                  <span className="font-mono text-xs font-semibold tabular-nums text-accent-primary">
                     {c.ai_relationship_score}
                   </span>
                 )}

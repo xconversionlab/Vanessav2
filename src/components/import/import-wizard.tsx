@@ -193,7 +193,7 @@ export function ImportWizard() {
         {validationPreview && (
           <div className="rounded-[8px] border border-border bg-background p-4 text-xs">
             <p className="flex items-center gap-2 font-semibold text-text-primary">
-              <ShieldCheck className="h-4 w-4 text-[#246344]" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4 text-[#15572E]" aria-hidden="true" />
               Validation Check: {validationPreview.validCount} valid · {validationPreview.invalidCount} need attention
             </p>
             {validationPreview.errors.length > 0 && (

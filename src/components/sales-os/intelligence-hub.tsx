@@ -162,7 +162,7 @@ export function IntelligenceHub({
           {!entitlements.askVanessa && (
             <Link
               href="/settings/billing"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#EDE5FD] px-3 py-1.5 text-xs font-semibold text-accent-primary"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#EFEAFF] px-3 py-1.5 text-xs font-semibold text-accent-primary whitespace-nowrap"
             >
               <Lock className="h-3 w-3" aria-hidden="true" />
               Studio+ Feature
@@ -201,7 +201,7 @@ export function IntelligenceHub({
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="rounded-lg border border-border bg-surface p-3.5 text-xs">
-                    <p className="font-semibold text-[#246344]">Verified CRM Facts</p>
+                    <p className="font-semibold text-[#15572E]">Verified CRM Facts</p>
                     {askResult.verified_facts.length === 0 ? (
                       <p className="mt-1 text-text-secondary">No specific facts cited.</p>
                     ) : (
@@ -551,7 +551,7 @@ export function IntelligenceHub({
                       key={idx}
                       className={`rounded-xl border p-3.5 text-xs ${
                         turn.role === "seller"
-                          ? "ml-8 border-accent-primary/30 bg-[#EDE5FD]/30"
+                          ? "ml-8 border-accent-primary/30 bg-[#EFEAFF]/45"
                           : "mr-8 border-border bg-background"
                       }`}
                     >

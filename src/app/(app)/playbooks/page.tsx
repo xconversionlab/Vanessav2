@@ -38,6 +38,14 @@ export default async function PlaybooksPage() {
     getCatalogItems(),
   ]);
 
+  if (!playbooksRes.success || !catalogRes.success) {
+    return (
+      <div role="alert" className="mx-auto max-w-6xl px-4 py-8 text-sm text-danger">
+        Couldn&apos;t load sales playbooks right now. Refresh to try again.
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 md:px-6">
       <div>
@@ -50,8 +58,8 @@ export default async function PlaybooksPage() {
       </div>
 
       <PlaybooksManager
-        initialPlaybooks={playbooksRes.success ? playbooksRes.data : []}
-        catalogItems={catalogRes.success ? catalogRes.data : []}
+        initialPlaybooks={playbooksRes.data}
+        catalogItems={catalogRes.data}
       />
     </div>
   );

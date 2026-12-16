@@ -373,6 +373,20 @@ export async function approveAndQueueEmail(
     return fail("Add a recipient email before sending.", "VALIDATION_ERROR");
   }
 
+  // Pre-send suppression check so suppressed recipients never reach the queue.
+  const { data: suppressed } = await supabase
+    .from("email_suppressions")
+    .select("reason")
+    .ilike("email", email.to_email.trim().toLowerCase())
+    .limit(1)
+    .maybeSingle();
+  if (suppressed) {
+    return fail(
+      `This recipient (${email.to_email}) cannot receive outreach (${suppressed.reason}).`,
+      "VALIDATION_ERROR"
+    );
+  }
+
   // Create the Interaction timeline entry — the single source of truth
   // for "this happened," per DL-015.
   const { data: interaction, error: interactionError } = await supabase
@@ -410,6 +424,7 @@ export async function approveAndQueueEmail(
     .maybeSingle();
 
   if (updateError || !updatedEmail) {
+    await supabase.from("interactions").delete().eq("id", interaction.id).eq("user_id", user.id);
     return fail("Couldn't queue the email. Try again.", "DATABASE_ERROR");
   }
 
@@ -421,10 +436,18 @@ export async function approveAndQueueEmail(
   });
 
   if (queueError) {
-    // Idempotency key collision means this email was already queued —
-    // not a real error, just a duplicate-approval click. Anything else
-    // is a real failure.
     if (!queueError.message.includes("duplicate") && !queueError.message.includes("idx_email_queue_idempotency")) {
+      // Compensating rollback so email never stays orphaned in queued state without a queue job.
+      await supabase
+        .from("emails")
+        .update({
+          status: "draft",
+          interaction_id: null,
+          scheduled_at: null,
+          idempotency_key: null,
+        })
+        .eq("id", email.id);
+      await supabase.from("interactions").delete().eq("id", interaction.id).eq("user_id", user.id);
       return fail("Couldn't add the email to the send queue. Try again.", "DATABASE_ERROR");
     }
   }
@@ -449,7 +472,7 @@ export async function cancelQueuedEmail(emailId: string): Promise<ActionResult<n
 
   const { data: email } = await supabase
     .from("emails")
-    .select("status")
+    .select("status, interaction_id, subject")
     .eq("id", parsedId.data)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -466,6 +489,14 @@ export async function cancelQueuedEmail(emailId: string): Promise<ActionResult<n
     .update({ status: "cancelled" })
     .eq("email_id", parsedId.data)
     .eq("status", "pending");
+
+  if (email.interaction_id) {
+    await supabase
+      .from("interactions")
+      .update({ ai_crm_notes: `Cancelled before sending: ${email.subject ?? "(no subject)"}` })
+      .eq("id", email.interaction_id)
+      .eq("user_id", user.id);
+  }
 
   revalidatePath("/emails");
   return ok(null);
@@ -588,6 +619,7 @@ export async function updateEmailTemplate(id: string, input: unknown): Promise<A
       .from("email_templates")
       .select("subject, body")
       .eq("id", parsedId.data)
+      .eq("user_id", user.id)
       .maybeSingle();
     const subject = (update.subject as string) ?? current?.subject ?? "";
     const body = (update.body as string) ?? current?.body ?? "";
@@ -695,7 +727,11 @@ export async function duplicateEmailTemplate(id: string): Promise<ActionResult<E
 
 // ── Search ─────────────────────────────────────────────────────────
 
-export async function searchEmails(filters: unknown = {}): Promise<ActionResult<Email[]>> {
+export async function searchEmailsPaged(
+  filters: unknown = {},
+  page: number = 1,
+  pageSize: number = 40
+): Promise<ActionResult<{ items: Email[]; totalCount: number; page: number; pageSize: number }>> {
   const parsed = emailSearchSchema.safeParse(filters);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Invalid filters", "VALIDATION_ERROR");
@@ -707,7 +743,15 @@ export async function searchEmails(filters: unknown = {}): Promise<ActionResult<
   }
   const { supabase, user } = auth;
 
-  let query = supabase.from("emails").select("*").eq("user_id", user.id);
+  const safePage = Math.max(1, Math.floor(page));
+  const safeSize = Math.min(100, Math.max(10, Math.floor(pageSize)));
+  const from = (safePage - 1) * safeSize;
+  const to = from + safeSize - 1;
+
+  let query = supabase
+    .from("emails")
+    .select("*", { count: "exact" })
+    .eq("user_id", user.id);
 
   if (parsed.data.status) query = query.eq("status", parsed.data.status);
   if (parsed.data.companyId) query = query.eq("company_id", parsed.data.companyId);
@@ -721,11 +765,24 @@ export async function searchEmails(filters: unknown = {}): Promise<ActionResult<
     query = query.or(`subject.ilike.%${safe}%,to_email.ilike.%${safe}%,to_name.ilike.%${safe}%`);
   }
 
-  const { data, error } = await query.order("created_at", { ascending: false }).limit(200);
+  const { data, count, error } = await query
+    .order("created_at", { ascending: false })
+    .range(from, to);
   if (error) {
     return fail("Couldn't search emails. Try again.", "DATABASE_ERROR");
   }
-  return ok(data ?? []);
+  return ok({
+    items: data ?? [],
+    totalCount: count ?? (data?.length ?? 0),
+    page: safePage,
+    pageSize: safeSize,
+  });
+}
+
+export async function searchEmails(filters: unknown = {}): Promise<ActionResult<Email[]>> {
+  const res = await searchEmailsPaged(filters, 1, 100);
+  if (!res.success) return res;
+  return ok(res.data.items);
 }
 
 // ── Analytics ──────────────────────────────────────────────────────

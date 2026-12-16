@@ -87,7 +87,7 @@ export function Customer360Panel({ data }: { data: Customer360View }) {
           ) : (
             <div className="mt-2 space-y-1">
               {data.wonDealSubtotals.map((sub) => (
-                <p key={sub.currency} className="font-mono text-lg font-semibold text-[#246344] tabular-nums">
+                <p key={sub.currency} className="font-mono text-lg font-semibold text-[#15572E] tabular-nums">
                   {sub.formattedTotal}{" "}
                   <span className="text-xs font-normal text-text-secondary">({sub.count})</span>
                 </p>
@@ -494,7 +494,7 @@ export function Customer360Panel({ data }: { data: Customer360View }) {
             ) : (
               <Link
                 href="/settings/billing"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-accent-primary/40 bg-[#EDE5FD] px-3.5 py-2 text-xs font-semibold text-accent-primary"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-accent-primary/40 bg-[#EFEAFF] px-3.5 py-2 text-xs font-semibold text-accent-primary"
               >
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                 Studio+ Feature — Upgrade

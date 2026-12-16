@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Download, Lock, Plus, Upload } from "lucide-react";
-import { getContacts } from "@/actions/contacts";
+import { getContactsPaged } from "@/actions/contacts";
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
 import { hasFeature } from "@/lib/billing/plans";
 import { ContactCard } from "@/components/contacts/contact-card";
 import { ContactFilters } from "@/components/contacts/contact-filters";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 import { Button } from "@/components/ui/button";
 import type { ContactFilters as ContactFiltersType } from "@/types/contact";
 
@@ -16,53 +17,84 @@ export const metadata: Metadata = { title: "Contacts — Vanessa" };
 async function ContactList({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; role?: string }>;
+  searchParams: Promise<{ search?: string; role?: string; page?: string }>;
 }) {
   const resolvedParams = await searchParams;
+  const page = Math.max(1, Number.parseInt(resolvedParams.page ?? "1", 10) || 1);
   const filters: ContactFiltersType = {
     search: resolvedParams.search,
     role: resolvedParams.role,
   };
 
-  const result = await getContacts(filters);
+  const result = await getContactsPaged(filters, page, 36);
 
   if (!result.success) {
     return (
-      <div className="rounded-[8px] border border-danger/30 bg-danger/5 p-6 text-sm text-danger">
-        {result.error}
+      <div
+        role="alert"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DC4545]/30 bg-[#FEECEC] p-5 text-sm text-[#DC4545]"
+      >
+        <span>{result.error}</span>
+        <Link href="/contacts" className="font-semibold underline">
+          Retry
+        </Link>
       </div>
     );
   }
 
-  if (result.data.length === 0) {
+  const buildPageHref = (targetPage: number) => {
+    const sp = new URLSearchParams();
+    if (resolvedParams.search) sp.set("search", resolvedParams.search);
+    if (resolvedParams.role) sp.set("role", resolvedParams.role);
+    sp.set("page", String(targetPage));
+    return `/contacts?${sp.toString()}`;
+  };
+
+  if (result.data.items.length === 0) {
     const hasFilters = Boolean(resolvedParams.search || resolvedParams.role);
     return (
-      <div className="flex flex-col items-center gap-3 rounded-[8px] border border-border bg-surface py-16 text-center">
-        <p className="text-text-primary">
-          {hasFilters ? "No contacts match those filters." : "No contacts yet."}
-        </p>
-        {!hasFilters && (
-          <Link href="/contacts/new">
-            <Button size="sm">Add your first contact</Button>
-          </Link>
-        )}
-      </div>
+      <>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-surface py-16 text-center">
+          <p className="text-text-primary">
+            {hasFilters ? "No contacts match those filters." : "No contacts yet."}
+          </p>
+          {!hasFilters && (
+            <Link href="/contacts/new">
+              <Button size="sm">Add your first contact</Button>
+            </Link>
+          )}
+        </div>
+        <PaginationBar
+          page={result.data.page}
+          pageSize={result.data.pageSize}
+          totalCount={result.data.totalCount}
+          buildHref={buildPageHref}
+        />
+      </>
     );
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {result.data.map((contact) => (
-        <ContactCard key={contact.id} contact={contact} />
-      ))}
-    </div>
+    <>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {result.data.items.map((contact) => (
+          <ContactCard key={contact.id} contact={contact} />
+        ))}
+      </div>
+      <PaginationBar
+        page={result.data.page}
+        pageSize={result.data.pageSize}
+        totalCount={result.data.totalCount}
+        buildHref={buildPageHref}
+      />
+    </>
   );
 }
 
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; role?: string }>;
+  searchParams: Promise<{ search?: string; role?: string; page?: string }>;
 }) {
   const auth = await requireAuthenticatedUser();
   const entitlements = auth
@@ -79,8 +111,10 @@ export default async function ContactsPage({
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="font-serif text-2xl font-semibold text-text-primary">Contacts</h1>
+        <div className="flex items-baseline gap-3">
+          <h1 className="font-serif text-2xl font-semibold text-text-primary sm:text-3xl">
+            Contacts
+          </h1>
           {entitlements && (
             <span className="font-mono text-xs text-text-secondary tabular-nums">
               {entitlements.usage.contactsCount}
@@ -124,7 +158,7 @@ export default async function ContactsPage({
       </div>
 
       {atContactLimit && entitlements && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-[#F8E7D1]/50 px-4 py-3 text-xs text-text-primary">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#F59E42]/40 bg-[#FFF4E5] px-4 py-3 text-xs text-[#7A4100]">
           <span>
             You&apos;ve reached your {entitlements.planName} limit of{" "}
             <strong>{entitlements.maxContacts}</strong> active contacts.
@@ -152,7 +186,7 @@ function ContactListSkeleton() {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="h-24 animate-pulse rounded-[8px] border border-border bg-surface" />
+        <div key={i} className="h-24 rounded-xl border border-border bg-surface" />
       ))}
     </div>
   );

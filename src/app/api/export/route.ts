@@ -42,7 +42,6 @@ export async function GET(request: NextRequest) {
       .select(
         "name, industry_label, company_type, lead_stage, owner_name, email, phone, website, city, state, country, preferred_currency, ai_opportunity_score, created_at"
       )
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("name", { ascending: true })
       .limit(5000);
@@ -89,7 +88,6 @@ export async function GET(request: NextRequest) {
       .select(
         "first_name, last_name, customer_kind, title, role, email, phone, city, country, preferred_currency, timezone, created_at"
       )
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("first_name", { ascending: true })
       .limit(5000);
@@ -136,7 +134,6 @@ export async function GET(request: NextRequest) {
       .select(
         "title, amount, currency, probability, status, expected_close_date, next_step, lost_reason, created_at"
       )
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("updated_at", { ascending: false })
       .limit(5000);
@@ -173,7 +170,6 @@ export async function GET(request: NextRequest) {
       .select(
         "name, item_type, category, sku, unit_price, currency, billing_interval, description, created_at"
       )
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("name", { ascending: true })
       .limit(5000);

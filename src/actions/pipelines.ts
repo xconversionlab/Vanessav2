@@ -451,6 +451,117 @@ export async function getDeals(filters?: {
   return ok(enriched);
 }
 
+export async function getDealsPaged(
+  filters?: {
+    pipelineId?: string;
+    status?: "open" | "won" | "lost" | "all";
+    currency?: string;
+    companyId?: string;
+    contactId?: string;
+    search?: string;
+  },
+  page: number = 1,
+  pageSize: number = 60
+): Promise<
+  ActionResult<{
+    items: DealWithRelations[];
+    totalCount: number;
+    page: number;
+    pageSize: number;
+  }>
+> {
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
+  }
+  const { supabase } = auth;
+
+  const safePage = Math.max(1, Math.floor(page));
+  const safeSize = Math.min(120, Math.max(10, Math.floor(pageSize)));
+  const from = (safePage - 1) * safeSize;
+  const to = from + safeSize - 1;
+
+  let query = supabase
+    .from("deals")
+    .select("*", { count: "exact" })
+    .eq("is_active", true);
+
+  if (filters?.pipelineId) query = query.eq("pipeline_id", filters.pipelineId);
+  if (filters?.status && filters.status !== "all") query = query.eq("status", filters.status);
+  if (filters?.currency && filters.currency !== "ALL") {
+    query = query.eq("currency", filters.currency.toUpperCase());
+  }
+  if (filters?.companyId) query = query.eq("company_id", filters.companyId);
+  if (filters?.contactId) query = query.eq("contact_id", filters.contactId);
+  if (filters?.search?.trim()) {
+    const safe = filters.search.trim().replace(/[.,()]/g, "");
+    query = query.or(`title.ilike.%${safe}%,next_step.ilike.%${safe}%`);
+  }
+
+  const { data: deals, count, error } = await query
+    .order("updated_at", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    return fail("Couldn't load deals. Try again.", "DATABASE_ERROR");
+  }
+  if (!deals || deals.length === 0) {
+    return ok({
+      items: [],
+      totalCount: count ?? 0,
+      page: safePage,
+      pageSize: safeSize,
+    });
+  }
+
+  const companyIds = Array.from(new Set(deals.map((d) => d.company_id).filter((v): v is string => !!v)));
+  const contactIds = Array.from(new Set(deals.map((d) => d.contact_id).filter((v): v is string => !!v)));
+  const stageIds = Array.from(new Set(deals.map((d) => d.stage_id)));
+  const pipelineIds = Array.from(new Set(deals.map((d) => d.pipeline_id)));
+
+  const [{ data: companies }, { data: contacts }, { data: stages }, { data: pipelines }] =
+    await Promise.all([
+      companyIds.length > 0
+        ? supabase.from("companies").select("id, name, industry_label").in("id", companyIds)
+        : Promise.resolve({ data: [] }),
+      contactIds.length > 0
+        ? supabase
+            .from("contacts")
+            .select("id, first_name, last_name, email, customer_kind")
+            .in("id", contactIds)
+        : Promise.resolve({ data: [] }),
+      stageIds.length > 0
+        ? supabase.from("pipeline_stages").select("*").in("id", stageIds)
+        : Promise.resolve({ data: [] }),
+      pipelineIds.length > 0
+        ? supabase
+            .from("sales_pipelines")
+            .select("id, name, default_currency")
+            .in("id", pipelineIds)
+        : Promise.resolve({ data: [] }),
+    ]);
+
+  const companyMap = new Map((companies ?? []).map((c) => [c.id, c]));
+  const contactMap = new Map((contacts ?? []).map((c) => [c.id, c]));
+  const stageMap = new Map((stages ?? []).map((s) => [s.id, s]));
+  const pipelineMap = new Map((pipelines ?? []).map((p) => [p.id, p]));
+
+  const enriched: DealWithRelations[] = deals.map((d) => ({
+    ...d,
+    company: d.company_id ? (companyMap.get(d.company_id) ?? null) : null,
+    contact: d.contact_id ? (contactMap.get(d.contact_id) ?? null) : null,
+    stage: stageMap.get(d.stage_id) ?? null,
+    pipeline: pipelineMap.get(d.pipeline_id) ?? null,
+  }));
+
+  return ok({
+    items: enriched,
+    totalCount: count ?? enriched.length,
+    page: safePage,
+    pageSize: safeSize,
+  });
+}
+
 export async function createDeal(input: unknown): Promise<ActionResult<Deal>> {
   const parsed = dealCreateSchema.safeParse(input);
   if (!parsed.success) {

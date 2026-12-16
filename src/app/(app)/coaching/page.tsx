@@ -113,7 +113,7 @@ export default async function CoachingDashboardPage() {
                 <p className="font-medium text-text-primary">{r.companyName ?? "Unknown company"}</p>
                 <p className="text-sm text-text-secondary">{new Date(r.occurredAt).toLocaleDateString()}</p>
               </div>
-              <span className="rounded-full bg-accent-primary/15 px-2.5 py-1 text-sm font-medium text-accent-primary">
+              <span className="font-mono text-sm font-semibold tabular-nums text-accent-primary">
                 {r.summary.overall_score}/10
               </span>
             </Link>

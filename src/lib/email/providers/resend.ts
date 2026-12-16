@@ -37,6 +37,7 @@ export const resendProvider: EmailProvider = {
           subject: params.subject,
           html: params.html,
           text: params.text,
+          ...(params.headers ? { headers: params.headers } : {}),
         },
         params.idempotencyKey ? { idempotencyKey: params.idempotencyKey } : undefined
       );

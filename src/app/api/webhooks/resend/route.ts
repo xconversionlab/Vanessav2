@@ -7,19 +7,10 @@ import type { Database } from "@/types/database";
 type EmailUpdate = Database["public"]["Tables"]["emails"]["Update"];
 
 /**
- * Resend webhook handler (Module 8). This is the ONE unauthenticated
- * route in the app — webhook requests come from Resend's servers, not
- * a logged-in user, so it cannot go through the normal
- * `supabase.auth.getUser()` session check every Server Action uses.
- * Security instead comes from Svix signature verification (Resend's
- * webhooks are Svix-signed): a request without a valid signature is
- * rejected before any database read or write, full stop.
- *
- * Uses the admin client (service role, bypasses RLS) deliberately and
- * narrowly — this is the one legitimate case for it: the webhook payload
- * identifies the email by ID, and there's no "current user session" to
- * scope an RLS-respecting query by. The email_id → user_id lookup below
- * is what re-establishes tenant scoping for every subsequent write.
+ * Resend webhook handler (Module 8).
+ * Security comes from Svix signature verification before touching DB,
+ * svix_id deduplication preventing webhook replay duplicates, and
+ * auto-suppression when bounced or complained events arrive.
  */
 export async function POST(request: Request) {
   const secret = process.env.RESEND_WEBHOOK_SECRET;
@@ -46,14 +37,11 @@ export async function POST(request: Request) {
       "svix-signature": svixSignature,
     });
   } catch {
-    // Invalid signature — reject before touching the database.
     return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
   }
 
   const parsed = parseResendEvent(event);
   if (!parsed) {
-    // Unrecognized event shape — acknowledge with 200 so Resend doesn't
-    // retry indefinitely, but don't process it.
     return NextResponse.json({ received: true, processed: false });
   }
 
@@ -61,14 +49,11 @@ export async function POST(request: Request) {
 
   const { data: email } = await supabase
     .from("emails")
-    .select("id, user_id")
+    .select("id, user_id, workspace_id, to_email")
     .eq("provider_message_id", parsed.providerMessageId)
     .maybeSingle();
 
   if (!email) {
-    // No matching email — either a test webhook or a message this
-    // system didn't send. Acknowledge, don't error (Resend would retry
-    // otherwise, and retrying won't make the email exist).
     return NextResponse.json({ received: true, processed: false, reason: "no matching email" });
   }
 
@@ -77,13 +62,33 @@ export async function POST(request: Request) {
     email_id: email.id,
     event_type: parsed.eventType,
     provider: "resend",
+    svix_id: svixId,
     raw_payload: JSON.parse(JSON.stringify(parsed.rawPayload)),
     occurred_at: parsed.occurredAt,
   });
 
   if (eventError) {
+    // Unique constraint on svix_id means this webhook delivery was already processed.
+    if (eventError.code === "23505" || eventError.message.includes("idx_email_events_svix_id")) {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
     console.error("Failed to record email webhook event", { code: eventError.code });
     return NextResponse.json({ error: "Database write failed" }, { status: 500 });
+  }
+
+  // Auto-suppress hard bounces and spam complaints to protect domain reputation.
+  if ((parsed.eventType === "bounced" || parsed.eventType === "complained") && email.to_email) {
+    const cleanEmail = email.to_email.trim().toLowerCase();
+    const { error: supErr } = await supabase.from("email_suppressions").insert({
+      workspace_id: email.workspace_id ?? null,
+      user_id: email.user_id,
+      email: cleanEmail,
+      reason: parsed.eventType,
+      source_email_id: email.id,
+    });
+    if (supErr && supErr.code !== "23505") {
+      console.error("Suppression insert warning", { code: supErr.code });
+    }
   }
 
   const statusUpdate = mapEventToEmailUpdate(parsed.eventType, parsed.occurredAt);

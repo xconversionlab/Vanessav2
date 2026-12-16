@@ -203,9 +203,9 @@ export default async function DashboardPage() {
       </section>
 
       {!businessProfile && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent-primary/30 bg-[#F7F3FE] px-5 py-3.5 text-sm">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent-primary/30 bg-[#EFEAFF] px-5 py-3.5 text-sm">
           <div className="flex items-center gap-2.5">
-            <BriefcaseBusiness className="h-4 w-4 shrink-0 text-accent-primary" />
+            <BriefcaseBusiness className="h-4 w-4 shrink-0 text-accent-primary" aria-hidden="true" />
             <p className="text-text-primary">
               <strong className="font-semibold">Complete your Business Profile:</strong> tell Vanessa
               what you sell, your ideal buyers, and operating currencies so every AI brief adapts to
@@ -260,28 +260,28 @@ export default async function DashboardPage() {
           value={openDeals.length}
           href="/deals"
           icon={Kanban}
-          tone="bg-[#E9E2F7] text-[#6839AA]"
+          tone="bg-[#EFEAFF] text-[#6338E8]"
         />
         <Metric
           label="Active companies"
           value={active}
           href="/companies"
           icon={Building2}
-          tone="bg-[#E3EBF7] text-[#285D9B]"
+          tone="bg-[#E1ECFF] text-[#1B438F]"
         />
         <Metric
           label="Due follow-ups"
           value={followUps}
           href="/activities"
           icon={Clock}
-          tone="bg-[#F8E7D1] text-[#945515]"
+          tone="bg-[#FFF4E5] text-[#7A4100]"
         />
         <Metric
           label="Open promises"
           value={promises}
           href="/activities?tab=promises"
           icon={CircleCheck}
-          tone="bg-[#DBEBDF] text-[#246344]"
+          tone="bg-[#DDF3E4] text-[#15572E]"
         />
       </div>
 
@@ -403,7 +403,7 @@ export default async function DashboardPage() {
                         {LEAD_STAGE_LABELS[r.stage as keyof typeof LEAD_STAGE_LABELS] ?? r.stage}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-xl bg-[#F8E7D1] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-warning">
+                    <span className="shrink-0 rounded-lg bg-[#FFF4E5] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[#7A4100]">
                       {r.days} days
                     </span>
                   </Link>

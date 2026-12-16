@@ -31,6 +31,7 @@ import { playbookCreateSchema } from "@/lib/validators/sales-os";
 import { requireFeatureEntitlement } from "@/lib/billing/entitlements";
 import {
   aggregateAmountsByCurrency,
+  formatMoney,
   type CurrencySubtotal,
 } from "@/lib/intl/format";
 import { ok, fail, type ActionResult } from "@/lib/utils/errors";
@@ -750,77 +751,137 @@ export async function getMultiCurrencyReports(
   const { supabase, user } = auth;
 
   const [
+    currencyRpcRes,
     dealsRes,
     stagesRes,
     companiesCountRes,
     customersCountRes,
     contactsCountRes,
     meetingsCountRes,
-    emailsRes,
+    emailsSentCountRes,
+    emailsRepliedCountRes,
     tasksCountRes,
     promisesCountRes,
   ] = await Promise.all([
+    supabase.rpc("get_workspace_currency_summary", { p_user_id: user.id }),
     supabase
       .from("deals")
       .select("id, stage_id, amount, currency, probability, status, lost_reason")
-      .eq("user_id", user.id)
-      .eq("is_active", true),
+      .eq("is_active", true)
+      .limit(2000),
     supabase
       .from("pipeline_stages")
       .select("id, name, sort_order")
-      .eq("user_id", user.id)
       .order("sort_order", { ascending: true }),
     supabase
       .from("companies")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
       .eq("is_active", true),
     supabase
       .from("contacts")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .in("customer_kind", ["individual_customer", "both"]),
     supabase
       .from("contacts")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
       .eq("is_active", true),
     supabase
       .from("meetings")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
       .eq("status", "completed"),
     supabase
       .from("emails")
-      .select("status, replied_at")
-      .eq("user_id", user.id)
+      .select("id", { count: "exact", head: true })
       .eq("is_sent", true),
+    supabase
+      .from("emails")
+      .select("id", { count: "exact", head: true })
+      .eq("is_sent", true)
+      .not("replied_at", "is", null),
     supabase
       .from("action_items")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
       .eq("status", "completed"),
     supabase
       .from("promises")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
       .eq("status", "fulfilled"),
   ]);
 
-  if ([dealsRes, stagesRes, companiesCountRes, customersCountRes, contactsCountRes, meetingsCountRes, emailsRes, tasksCountRes, promisesCountRes].some((result) => result.error)) {
+  if (
+    [
+      dealsRes,
+      stagesRes,
+      companiesCountRes,
+      customersCountRes,
+      contactsCountRes,
+      meetingsCountRes,
+      emailsSentCountRes,
+      emailsRepliedCountRes,
+      tasksCountRes,
+      promisesCountRes,
+    ].some((result) => result.error)
+  ) {
     return fail("Couldn’t load complete report data. Please try again.", "DATABASE_ERROR");
   }
-  const allDeals = dealsRes.data ?? [];
-  const filteredDeals =
-    currencyFilter && currencyFilter !== "ALL"
-      ? allDeals.filter((d) => d.currency.toUpperCase() === currencyFilter.toUpperCase())
-      : allDeals;
 
-  const openDeals = filteredDeals.filter((d) => d.status === "open");
+  const allDeals = dealsRes.data ?? [];
+  const normFilter =
+    currencyFilter && currencyFilter !== "ALL" ? currencyFilter.toUpperCase() : null;
+  const filteredDeals = normFilter
+    ? allDeals.filter((d) => d.currency.toUpperCase() === normFilter)
+    : allDeals;
+
   const wonDeals = filteredDeals.filter((d) => d.status === "won");
   const lostDeals = filteredDeals.filter((d) => d.status === "lost");
-  const closedCount = wonDeals.length + lostDeals.length;
+
+  let openByCurrency: CurrencySubtotal[];
+  let wonByCurrency: CurrencySubtotal[];
+  let lostByCurrency: CurrencySubtotal[];
+  let totalDealsCount = filteredDeals.length;
+  let winRatePercent =
+    wonDeals.length + lostDeals.length > 0
+      ? Math.round((wonDeals.length / (wonDeals.length + lostDeals.length)) * 100)
+      : 0;
+
+  if (!currencyRpcRes.error && currencyRpcRes.data && currencyRpcRes.data.length > 0) {
+    const rpcRows = normFilter
+      ? currencyRpcRes.data.filter((r) => r.currency.toUpperCase() === normFilter)
+      : currencyRpcRes.data;
+
+    const mapByStatus = (status: string): CurrencySubtotal[] =>
+      rpcRows
+        .filter((r) => r.status === status)
+        .map((r) => {
+          const currency = r.currency.toUpperCase();
+          const total = Math.round(Number(r.total_amount ?? 0) * 100) / 100;
+          const weightedTotal = Math.round(Number(r.weighted_amount ?? 0) * 100) / 100;
+          return {
+            currency,
+            total,
+            weightedTotal,
+            count: Number(r.deal_count ?? 0),
+            formattedTotal: formatMoney(total, currency),
+            formattedWeightedTotal: formatMoney(weightedTotal, currency),
+          };
+        })
+        .sort((a, b) => b.total - a.total || a.currency.localeCompare(b.currency));
+
+    openByCurrency = mapByStatus("open");
+    wonByCurrency = mapByStatus("won");
+    lostByCurrency = mapByStatus("lost");
+    totalDealsCount = rpcRows.reduce((sum, r) => sum + Number(r.deal_count ?? 0), 0);
+    const wonCount = wonByCurrency.reduce((sum, r) => sum + r.count, 0);
+    const lostCount = lostByCurrency.reduce((sum, r) => sum + r.count, 0);
+    winRatePercent =
+      wonCount + lostCount > 0 ? Math.round((wonCount / (wonCount + lostCount)) * 100) : 0;
+  } else {
+    const openDeals = filteredDeals.filter((d) => d.status === "open");
+    openByCurrency = aggregateAmountsByCurrency(openDeals);
+    wonByCurrency = aggregateAmountsByCurrency(wonDeals);
+    lostByCurrency = aggregateAmountsByCurrency(lostDeals);
+  }
 
   const stageNames = new Map((stagesRes.data ?? []).map((s) => [s.id, s.name]));
   const byStage = new Map<string, typeof filteredDeals>();
@@ -837,13 +898,10 @@ export async function getMultiCurrencyReports(
     lostMap.set(r, (lostMap.get(r) ?? 0) + 1);
   }
 
-  const sentEmails = emailsRes.data ?? [];
-  const repliedEmails = sentEmails.filter((e) => e.replied_at !== null).length;
-
   return ok({
-    openByCurrency: aggregateAmountsByCurrency(openDeals),
-    wonByCurrency: aggregateAmountsByCurrency(wonDeals),
-    lostByCurrency: aggregateAmountsByCurrency(lostDeals),
+    openByCurrency,
+    wonByCurrency,
+    lostByCurrency,
     stageBreakdown: Array.from(byStage.entries()).map(([stageName, list]) => ({
       stageName,
       dealCount: list.length,
@@ -856,11 +914,11 @@ export async function getMultiCurrencyReports(
       companiesCount: companiesCountRes.count ?? 0,
       individualCustomersCount: customersCountRes.count ?? 0,
       contactsCount: contactsCountRes.count ?? 0,
-      dealsCount: filteredDeals.length,
-      winRatePercent: closedCount > 0 ? Math.round((wonDeals.length / closedCount) * 100) : 0,
+      dealsCount: totalDealsCount,
+      winRatePercent,
       meetingsCompleted: meetingsCountRes.count ?? 0,
-      emailsSent: sentEmails.length,
-      emailsReplied: repliedEmails,
+      emailsSent: emailsSentCountRes.count ?? 0,
+      emailsReplied: emailsRepliedCountRes.count ?? 0,
       tasksCompleted: tasksCountRes.count ?? 0,
       promisesFulfilled: promisesCountRes.count ?? 0,
     },

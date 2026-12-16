@@ -119,6 +119,105 @@ export async function getContacts(
   return ok(result);
 }
 
+export async function getContactsPaged(
+  filters: ContactFilters = {},
+  page: number = 1,
+  pageSize: number = 40
+): Promise<
+  ActionResult<{
+    items: ContactWithCompany[];
+    totalCount: number;
+    page: number;
+    pageSize: number;
+  }>
+> {
+  const parsed = contactFiltersSchema.safeParse(filters);
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "Invalid filters", "VALIDATION_ERROR");
+  }
+
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
+  }
+  const { supabase } = auth;
+
+  const safePage = Math.max(1, Math.floor(page));
+  const safeSize = Math.min(100, Math.max(10, Math.floor(pageSize)));
+  const from = (safePage - 1) * safeSize;
+  const to = from + safeSize - 1;
+
+  const { search, role, companyId, customerKind, isActive } = parsed.data;
+
+  let query = supabase
+    .from("contacts")
+    .select("*", { count: "exact" })
+    .eq("is_active", isActive ?? true);
+
+  if (role) query = query.eq("role", role);
+  if (companyId) query = query.eq("primary_company_id", companyId);
+  if (customerKind && customerKind !== "all") {
+    if (customerKind === "individual_customer") {
+      query = query.in("customer_kind", ["individual_customer", "both"]);
+    } else if (customerKind === "contact") {
+      query = query.in("customer_kind", ["contact", "both"]);
+    } else {
+      query = query.eq("customer_kind", customerKind);
+    }
+  }
+  if (search) {
+    const safe = search.replace(/[.,()]/g, "");
+    query = query.or(
+      `first_name.ilike.%${safe}%,last_name.ilike.%${safe}%,title.ilike.%${safe}%,email.ilike.%${safe}%,city.ilike.%${safe}%`
+    );
+  }
+
+  const { data: contacts, count, error } = await query
+    .order("updated_at", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    return fail("Couldn't load contacts. Try again.", "DATABASE_ERROR");
+  }
+  if (!contacts || contacts.length === 0) {
+    return ok({
+      items: [],
+      totalCount: count ?? 0,
+      page: safePage,
+      pageSize: safeSize,
+    });
+  }
+
+  const companyIds = Array.from(
+    new Set(contacts.map((c) => c.primary_company_id).filter((id): id is string => !!id))
+  );
+
+  const companiesById = new Map<string, Pick<Company, "id" | "name" | "company_type">>();
+  if (companyIds.length > 0) {
+    const { data: companies } = await supabase
+      .from("companies")
+      .select("id, name, company_type")
+      .in("id", companyIds);
+    for (const c of companies ?? []) {
+      companiesById.set(c.id, c);
+    }
+  }
+
+  const result: ContactWithCompany[] = contacts.map((contact) => ({
+    ...contact,
+    primary_company: contact.primary_company_id
+      ? (companiesById.get(contact.primary_company_id) ?? null)
+      : null,
+  }));
+
+  return ok({
+    items: result,
+    totalCount: count ?? result.length,
+    page: safePage,
+    pageSize: safeSize,
+  });
+}
+
 export async function getContact(
   id: string
 ): Promise<ActionResult<ContactWithCompany & { history: ContactCompanyHistoryEntry[] }>> {

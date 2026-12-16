@@ -22,22 +22,28 @@ export default async function ComposeEmailPage({
   const { supabase, user } = auth;
 
   if (!companyId) {
-    const [{ data: companies }, { data: contacts }] = await Promise.all([
+    const [companiesRes, contactsRes] = await Promise.all([
       supabase
         .from("companies")
         .select("id, name")
-        .eq("user_id", user.id)
         .eq("is_active", true)
         .order("name", { ascending: true })
         .limit(200),
       supabase
         .from("contacts")
         .select("id, first_name, last_name, email, primary_company_id")
-        .eq("user_id", user.id)
         .eq("is_active", true)
         .order("first_name", { ascending: true })
         .limit(500),
     ]);
+
+    if (companiesRes.error || contactsRes.error) {
+      return (
+        <div role="alert" className="mx-auto max-w-2xl px-4 py-8 text-sm text-danger">
+          Couldn&apos;t load recipients. Refresh to try again.
+        </div>
+      );
+    }
 
     return (
       <div className="mx-auto max-w-2xl px-4 py-8 md:px-6">
@@ -45,7 +51,10 @@ export default async function ComposeEmailPage({
         <p className="mb-6 text-sm text-text-secondary">
           Choose who you&apos;re writing to.
         </p>
-        <ComposeTargetPicker companies={companies ?? []} contacts={contacts ?? []} />
+        <ComposeTargetPicker
+          companies={companiesRes.data ?? []}
+          contacts={contactsRes.data ?? []}
+        />
       </div>
     );
   }
@@ -54,7 +63,6 @@ export default async function ComposeEmailPage({
     .from("companies")
     .select("id, name")
     .eq("id", companyId)
-    .eq("user_id", user.id)
     .maybeSingle();
   if (!company) notFound();
 
@@ -64,7 +72,6 @@ export default async function ComposeEmailPage({
       .from("contacts")
       .select("id, first_name, last_name, email")
       .eq("id", contactId)
-      .eq("user_id", user.id)
       .maybeSingle();
     contact = contactRow;
   }

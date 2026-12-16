@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { Database } from "@/types/database";
 
 /**
@@ -20,7 +20,12 @@ export async function createClient() {
     );
   }
 
-  const cookieStore = await cookies();
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+  const forwardedProto = headerStore.get("x-forwarded-proto");
+  const isHttps = forwardedProto === "https" || process.env.VANESSA_APP_URL?.startsWith("https://");
+  const isIframe =
+    headerStore.get("sec-fetch-dest") === "iframe" ||
+    headerStore.get("sec-fetch-site") === "cross-site";
 
   return createServerClient<Database>(url, anonKey, {
     cookies: {
@@ -32,7 +37,20 @@ export async function createClient() {
       ) {
         try {
           for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
+            const cookieOpts =
+              isHttps && isIframe
+                ? ({
+                    ...options,
+                    sameSite: "none",
+                    secure: true,
+                    partitioned: true,
+                  } as CookieOptions)
+                : {
+                    ...options,
+                    sameSite: options.sameSite ?? "lax",
+                    ...(isHttps ? { secure: true } : {}),
+                  };
+            cookieStore.set(name, value, cookieOpts);
           }
         } catch {
           // Called from a Server Component render (not an Action/Route Handler).

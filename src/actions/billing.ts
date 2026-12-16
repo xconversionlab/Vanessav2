@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createHash, randomBytes } from "crypto";
 import { z } from "zod";
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
+import { getPublicAppOrigin } from "@/lib/auth/mode";
 import {
   checkWorkspaceResourceLimit,
   ensureWorkspaceProvisioned,
@@ -91,7 +93,7 @@ const inviteSchema = z.object({
 
 export async function inviteWorkspaceMember(
   input: unknown
-): Promise<ActionResult<WorkspaceMemberRow>> {
+): Promise<ActionResult<WorkspaceMemberRow & { invite_url?: string }>> {
   const parsed = inviteSchema.safeParse(input);
   if (!parsed.success) {
     return fail(parsed.error.issues[0]?.message ?? "Invalid team invite", "VALIDATION_ERROR");
@@ -169,6 +171,17 @@ export async function inviteWorkspaceMember(
     member = data;
   }
 
+  const rawToken = randomBytes(24).toString("base64url");
+  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+  await supabase.from("workspace_invites").insert({
+    workspace_id: workspace.id,
+    member_id: member.id,
+    email: normalizedEmail,
+    role: parsed.data.role,
+    token_hash: tokenHash,
+    invited_by: user.id,
+  });
+
   await supabase.from("workspace_audit_logs").insert({
     workspace_id: workspace.id,
     actor_user_id: user.id,
@@ -177,9 +190,41 @@ export async function inviteWorkspaceMember(
     metadata: { invited_email: normalizedEmail, role: parsed.data.role },
   });
 
+  const origin = getPublicAppOrigin() ?? "";
+  const inviteUrl = origin ? `${origin}/invites/${rawToken}` : `/invites/${rawToken}`;
+
   revalidatePath("/settings/team");
   revalidatePath("/settings/billing");
-  return ok(member);
+  return ok({ ...member, invite_url: inviteUrl });
+}
+
+export async function acceptWorkspaceInviteAction(
+  rawToken: string
+): Promise<ActionResult<{ workspaceId: string }>> {
+  const cleanToken = rawToken.trim();
+  if (!cleanToken || cleanToken.length < 16) {
+    return fail("Invalid invite token", "VALIDATION_ERROR");
+  }
+
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Sign in to accept this workspace invitation.", "UNAUTHORIZED");
+  }
+  const { supabase } = auth;
+
+  const tokenHash = createHash("sha256").update(cleanToken).digest("hex");
+  const { data: workspaceId, error } = await supabase.rpc("accept_workspace_invite", {
+    p_token_hash: tokenHash,
+  });
+
+  if (error || !workspaceId) {
+    return fail(error?.message || "Invite is invalid, expired, or meant for another email address.", "VALIDATION_ERROR");
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/settings/team");
+  revalidatePath("/settings/billing");
+  return ok({ workspaceId });
 }
 
 const memberIdSchema = z.string().uuid("Invalid member id");

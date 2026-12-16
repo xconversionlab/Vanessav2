@@ -27,6 +27,7 @@ import {
   BarChart3,
   BriefcaseBusiness,
   Wand2,
+  UserCog,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type { FeatureKey, WorkspaceEntitlements } from "@/lib/billing/plans";
@@ -102,6 +103,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/settings/business", label: "Business Profile", icon: BriefcaseBusiness },
       { href: "/settings/billing", label: "Plan & Usage", icon: CreditCard },
+      { href: "/settings/account", label: "Account & Privacy", icon: UserCog },
       {
         href: "/settings/team",
         label: "Team",
@@ -162,7 +164,7 @@ export function AppSidebar({
                     className={cn(
                       "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition",
                       active
-                        ? "bg-[#EDE5FD] text-accent-primary"
+                        ? "bg-[#EFEAFF] text-accent-primary"
                         : "text-text-secondary hover:bg-background hover:text-text-primary"
                     )}
                     aria-current={active ? "page" : undefined}
@@ -198,7 +200,7 @@ export function AppSidebar({
               className={cn(
                 "flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium transition",
                 pathname === "/admin" || pathname.startsWith("/admin/")
-                  ? "bg-[#EDE5FD] text-accent-primary"
+                  ? "bg-[#EFEAFF] text-accent-primary"
                   : "text-text-secondary hover:bg-background hover:text-text-primary"
               )}
               aria-current={pathname === "/admin" ? "page" : undefined}

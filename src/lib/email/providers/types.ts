@@ -19,6 +19,7 @@ export interface SendEmailParams {
    * does, via a header) — belt-and-suspenders alongside our own
    * email_queue.idempotency_key uniqueness constraint. */
   idempotencyKey?: string;
+  headers?: Record<string, string>;
 }
 
 export interface SendEmailResult {

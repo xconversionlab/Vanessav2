@@ -26,11 +26,15 @@ export function TeamManager({
   const [role, setRole] = useState<"member" | "admin">("member");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   function handleInvite(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setInviteUrl(null);
+    setCopiedInvite(false);
     startTransition(async () => {
       const res = await inviteWorkspaceMember({ email, role });
       if (!res.success) {
@@ -38,6 +42,7 @@ export function TeamManager({
         return;
       }
       setNotice(`Invited ${res.data.invited_email} (${res.data.role}).`);
+      setInviteUrl(res.data.invite_url ?? null);
       setEmail("");
       router.refresh();
     });
@@ -46,6 +51,7 @@ export function TeamManager({
   function handleRevoke(memberId: string) {
     setError(null);
     setNotice(null);
+    setInviteUrl(null);
     startTransition(async () => {
       const res = await revokeWorkspaceMember(memberId);
       if (!res.success) {
@@ -55,6 +61,16 @@ export function TeamManager({
       setNotice("Team seat revoked.");
       router.refresh();
     });
+  }
+
+  async function handleCopyInvite() {
+    if (!inviteUrl || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopiedInvite(true);
+    } catch {
+      setError("Copy failed — select and copy the invite link manually.");
+    }
   }
 
   const seatsRemaining = Math.max(0, seatLimit - seatsUsed);
@@ -73,7 +89,7 @@ export function TeamManager({
             Manage members in <strong className="text-text-primary">{workspaceName}</strong>.
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-surface px-4 py-2.5 text-sm">
+        <div className="rounded-2xl border border-border bg-surface px-4 py-2.5 text-sm tabular-nums">
           <span className="font-semibold text-text-primary">
             {seatsUsed} / {seatLimit} seats used
           </span>
@@ -124,9 +140,22 @@ export function TeamManager({
 
         {error && <FormError message={error} />}
         {notice && (
-          <p className="rounded-xl border border-[#246344]/30 bg-[#DDEBE2]/60 px-3 py-2 text-xs font-medium text-[#246344]">
-            {notice}
-          </p>
+          <div className="space-y-2 rounded-xl border border-[#15572E]/25 bg-[#DDF3E4] px-4 py-3 text-xs font-medium text-[#15572E]">
+            <p>{notice}</p>
+            {inviteUrl && (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  readOnly
+                  value={inviteUrl}
+                  aria-label="Workspace invitation URL"
+                  className="min-w-0 flex-1 rounded-lg border border-[#15572E]/20 bg-surface px-2.5 py-1.5 font-mono text-[11px] text-text-primary"
+                />
+                <Button type="button" size="sm" variant="secondary" onClick={handleCopyInvite}>
+                  {copiedInvite ? "Copied" : "Copy link"}
+                </Button>
+              </div>
+            )}
+          </div>
         )}
       </form>
 

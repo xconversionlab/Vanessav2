@@ -49,10 +49,10 @@ export default async function ProcessPage() {
         {entitlements && (
           <Link
             href="/settings/billing"
-            className="rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-text-primary hover:border-accent-primary"
+            className="rounded-xl border border-border bg-surface px-3.5 py-2 font-mono text-xs font-medium tabular-nums text-text-primary hover:border-accent-primary whitespace-nowrap shrink-0"
           >
             <strong className="text-accent-primary">{entitlements.aiActionsRemaining}</strong> /{" "}
-            {entitlements.monthlyAiActions} AI actions left this month
+            {entitlements.monthlyAiActions} AI actions left
           </Link>
         )}
       </div>

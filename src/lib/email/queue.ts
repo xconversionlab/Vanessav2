@@ -3,21 +3,22 @@ import type { createClient } from "@/lib/supabase/server";
 import { getEmailProvider } from "./providers";
 import { sanitizeEmailHtml } from "./sanitize";
 import { isPilotPausedFeature } from "@/lib/billing/plans";
+import { getPublicAppOrigin } from "@/lib/auth/mode";
+import { appendUnsubscribeFooter, createUnsubscribeToken } from "./unsubscribe";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 /**
  * Email queue processor (Module 8). Resumable and crash-safe: rows are
  * claimed atomically (UPDATE ... WHERE status = 'pending' ... RETURNING),
- * so a crash mid-send leaves a 'processing' row that a stale-claim
- * sweep can reclaim, never a silently lost email. Retry uses the same
- * exponential-backoff shape as Module 6's callClaude — reused, not
- * reimplemented.
+ * with an initial stale-claim sweep reclaiming 'processing' rows older than
+ * 10 minutes, plus pre-send suppression checks and List-Unsubscribe headers.
  */
 
 const BASE_DELAY_MS = 60_000; // 1 minute
 const MAX_DELAY_MS = 30 * 60_000; // 30 minutes
 const DAILY_SEND_LIMIT = 200; // Section 9.5-style cap, generous for a single SDR
+const STALE_CLAIM_MS = 10 * 60_000; // 10 minutes
 
 export interface ProcessQueueResult {
   claimed: number;
@@ -25,21 +26,42 @@ export interface ProcessQueueResult {
   failed: number;
   deadLettered: number;
   rateLimited: number;
+  reclaimed?: number;
+  suppressed?: number;
 }
 
-/**
- * Claims and processes up to `batchSize` pending queue rows for a user.
- * Designed to be invoked by a cron endpoint (Vercel Cron) or manually —
- * calling it twice concurrently is safe because claiming is atomic.
- */
 export async function processEmailQueue(
   supabase: SupabaseClient,
   userId: string,
   batchSize: number = 10
 ): Promise<ProcessQueueResult> {
-  const result: ProcessQueueResult = { claimed: 0, sent: 0, failed: 0, deadLettered: 0, rateLimited: 0 };
+  const result: ProcessQueueResult = {
+    claimed: 0,
+    sent: 0,
+    failed: 0,
+    deadLettered: 0,
+    rateLimited: 0,
+    reclaimed: 0,
+    suppressed: 0,
+  };
 
   if (isPilotPausedFeature("email_automation")) return result;
+
+  // Sweep stale 'processing' claims (crash recovery: claimed > 10 minutes ago)
+  const staleBeforeIso = new Date(Date.now() - STALE_CLAIM_MS).toISOString();
+  const { data: reclaimedRows } = await supabase
+    .from("email_queue")
+    .update({
+      status: "pending",
+      claimed_at: null,
+      claimed_by: null,
+      next_attempt_at: new Date().toISOString(),
+    })
+    .eq("user_id", userId)
+    .eq("status", "processing")
+    .lt("claimed_at", staleBeforeIso)
+    .select("id");
+  result.reclaimed = reclaimedRows?.length ?? 0;
 
   // Daily sending limit check BEFORE claiming anything — enforced at
   // the point of actual send, not just at generation time (DL-015).
@@ -90,9 +112,43 @@ export async function processEmailQueue(
       continue;
     }
 
-    const fromAddress =
-      process.env.RESEND_FROM_EMAIL?.trim() || "";
+    const toEmail = (emailRow.to_email ?? "").trim().toLowerCase();
+    if (!toEmail) {
+      await supabase
+        .from("email_queue")
+        .update({ status: "dead_letter", last_error: "Missing recipient email address" })
+        .eq("id", queueRow.id);
+      await supabase
+        .from("emails")
+        .update({ status: "failed", last_error: "Missing recipient email address" })
+        .eq("id", emailRow.id);
+      result.deadLettered++;
+      continue;
+    }
 
+    // Pre-send suppression check (respect unsubscribed/bounced/complained recipients)
+    const { data: suppression } = await supabase
+      .from("email_suppressions")
+      .select("id, reason")
+      .ilike("email", toEmail)
+      .limit(1)
+      .maybeSingle();
+
+    if (suppression) {
+      const reasonMsg = `Recipient is suppressed (${suppression.reason}).`;
+      await supabase
+        .from("email_queue")
+        .update({ status: "cancelled", last_error: reasonMsg })
+        .eq("id", queueRow.id);
+      await supabase
+        .from("emails")
+        .update({ status: "cancelled", last_error: reasonMsg })
+        .eq("id", emailRow.id);
+      result.suppressed = (result.suppressed ?? 0) + 1;
+      continue;
+    }
+
+    const fromAddress = process.env.RESEND_FROM_EMAIL?.trim() || "";
     if (!fromAddress) {
       await supabase
         .from("email_queue")
@@ -116,14 +172,35 @@ export async function processEmailQueue(
       continue;
     }
 
+    let finalHtml = sanitizeEmailHtml(emailRow.body);
+    let headers: Record<string, string> | undefined;
+    const origin = getPublicAppOrigin();
+    const unsubToken =
+      emailRow.unsubscribe_token ??
+      createUnsubscribeToken({
+        userId,
+        workspaceId: emailRow.workspace_id ?? null,
+        emailId: emailRow.id,
+        toEmail,
+      });
+
+    if (origin && unsubToken) {
+      const unsubscribeUrl = `${origin}/api/unsubscribe?token=${encodeURIComponent(unsubToken)}`;
+      finalHtml = appendUnsubscribeFooter(finalHtml, unsubscribeUrl);
+      headers = {
+        "List-Unsubscribe": `<${unsubscribeUrl}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      };
+    }
+
     const provider = getEmailProvider(emailRow.provider);
     const sendResult = await provider.send({
       from: fromAddress,
-      to: emailRow.to_email ?? "",
-      // Never forward user-supplied CC/BCC lists via the platform sender.
+      to: toEmail,
       subject: emailRow.subject ?? "(no subject)",
-      html: sanitizeEmailHtml(emailRow.body),
+      html: finalHtml,
       idempotencyKey: queueRow.idempotency_key,
+      headers,
     });
 
     if (sendResult.success) {
@@ -135,6 +212,7 @@ export async function processEmailQueue(
           sent_at: new Date().toISOString(),
           provider_message_id: sendResult.providerMessageId,
           resend_id: emailRow.provider === "resend" ? sendResult.providerMessageId : null,
+          ...(unsubToken ? { unsubscribe_token: unsubToken } : {}),
         })
         .eq("id", emailRow.id);
 

@@ -27,10 +27,12 @@ export function SuperAdminDashboard({
   initialPlans,
   initialWorkspaces,
   initialAuditLogs,
+  totalWorkspaces,
 }: {
   initialPlans: SubscriptionPlanRecord[];
   initialWorkspaces: AdminWorkspaceSummary[];
   initialAuditLogs: AdminAuditLogRow[];
+  totalWorkspaces?: number;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -153,11 +155,11 @@ export function SuperAdminDashboard({
   });
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 md:px-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-accent-primary">
-            <Shield className="h-3.5 w-3.5" /> Founder Super Admin
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-accent-primary">
+            <Shield className="h-3.5 w-3.5" aria-hidden="true" /> Founder Super Admin
           </p>
           <h1 className="mt-1 font-serif text-3xl font-semibold text-text-primary">
             SaaS Plans, Limits &amp; Subscriptions
@@ -168,11 +170,14 @@ export function SuperAdminDashboard({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-surface p-1">
           {(
             [
               { id: "plans", label: "Subscription Tiers" },
-              { id: "workspaces", label: `Workspaces (${initialWorkspaces.length})` },
+              {
+                id: "workspaces",
+                label: `Workspaces (${totalWorkspaces ?? initialWorkspaces.length})`,
+              },
               { id: "audit", label: "Audit Log" },
             ] as const
           ).map((tab) => (
@@ -180,10 +185,10 @@ export function SuperAdminDashboard({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
                 activeTab === tab.id
                   ? "bg-accent-primary text-white"
-                  : "border border-border bg-surface text-text-secondary hover:text-text-primary"
+                  : "text-text-secondary hover:text-text-primary"
               }`}
             >
               {tab.label}
@@ -194,7 +199,7 @@ export function SuperAdminDashboard({
 
       {error && <FormError message={error} />}
       {feedback && (
-        <p className="rounded-xl border border-[#246344]/30 bg-[#DDEBE2]/60 px-4 py-2.5 text-sm font-medium text-[#246344]">
+        <p className="rounded-xl border border-[#15572E]/25 bg-[#DDF3E4] px-4 py-2.5 text-sm font-medium text-[#15572E]">
           {feedback}
         </p>
       )}
@@ -397,7 +402,7 @@ export function SuperAdminDashboard({
                   onClick={() => selectWorkspace(ws)}
                   className={`flex w-full items-start justify-between gap-2 px-3 py-3 text-left transition ${
                     selectedWs?.workspaceId === ws.workspaceId
-                      ? "rounded-xl bg-[#EDE5FD]/70"
+                      ? "rounded-xl bg-[#EFEAFF]"
                       : "hover:bg-background"
                   }`}
                 >
@@ -406,17 +411,17 @@ export function SuperAdminDashboard({
                       {ws.workspaceName}
                     </p>
                     <p className="truncate text-xs text-text-secondary">{ws.ownerEmail}</p>
-                    <p className="mt-1 text-[11px] text-text-secondary">
+                    <p className="mt-1 font-mono text-[11px] tabular-nums text-text-secondary">
                       {ws.companiesCount} co · {ws.contactsCount} contacts · {ws.aiActionsUsed} AI
                       used
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <span className="inline-block rounded-full bg-background px-2.5 py-0.5 text-[11px] font-semibold uppercase text-accent-primary">
+                    <span className="font-mono text-[11px] font-semibold uppercase text-accent-primary">
                       {ws.planId}
                     </span>
                     {ws.isComplimentary && (
-                      <p className="mt-1 text-[10px] font-semibold text-[#246344]">Complimentary</p>
+                      <p className="mt-0.5 text-[11px] font-semibold text-[#15572E]">Complimentary</p>
                     )}
                   </div>
                 </button>

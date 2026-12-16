@@ -103,7 +103,7 @@ export function OnboardingWizard({
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-accent-primary">
             <Sparkles className="h-4 w-4" /> Welcome to Vanessa
           </div>
-          <span className="rounded-xl bg-[#DDEBE2] px-3 py-1 text-xs font-semibold text-[#246344]">
+          <span className="rounded-xl bg-[#DDF3E4] px-3 py-1 text-xs font-semibold text-[#15572E]">
             {planName} Plan Active · $0/mo
           </span>
         </div>
@@ -119,19 +119,19 @@ export function OnboardingWizard({
 
         <div className="mt-5 grid gap-2 rounded-2xl border border-border bg-background p-4 text-xs text-text-secondary sm:grid-cols-3">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#246344]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15572E]" />
             <span>
               {maxCompanies === null ? "Unlimited companies" : `${maxCompanies} companies included`}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#246344]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15572E]" />
             <span>
               {maxContacts === null ? "Unlimited contacts" : `${maxContacts} contacts included`}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#246344]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#15572E]" />
             <span>{monthlyAiActions} AI actions / month</span>
           </div>
         </div>

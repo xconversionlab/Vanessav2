@@ -40,11 +40,11 @@ export default async function SignupPage({
             <p className="font-semibold text-text-primary">Free plan included automatically ($0/mo):</p>
             <ul className="mt-2 space-y-1">
               <li className="flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 text-[#246344]" />
+                <Check className="h-3.5 w-3.5 text-[#15572E]" />
                 <span>1 user · 50 companies · 100 contacts</span>
               </li>
               <li className="flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 text-[#246344]" />
+                <Check className="h-3.5 w-3.5 text-[#15572E]" />
                 <span>Sales pipeline, tasks, follow-ups &amp; 15 monthly AI actions</span>
               </li>
             </ul>

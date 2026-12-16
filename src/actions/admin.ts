@@ -43,6 +43,9 @@ export interface AdminWorkspaceSummary {
 export interface SuperAdminDashboardData {
   plans: SubscriptionPlanRecord[];
   workspaces: AdminWorkspaceSummary[];
+  totalWorkspaces: number;
+  page: number;
+  pageSize: number;
   auditLogs: AdminAuditLogRow[];
 }
 
@@ -62,29 +65,45 @@ async function requireFounder() {
   return { ok: true as const, user: auth.user };
 }
 
-export async function getSuperAdminDashboardData(): Promise<ActionResult<SuperAdminDashboardData>> {
+export async function getSuperAdminDashboardData(options?: {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}): Promise<ActionResult<SuperAdminDashboardData>> {
   const gate = await requireFounder();
   if (!gate.ok) {
     return fail(gate.error, gate.code);
   }
 
+  const safePage = Math.max(1, Math.floor(options?.page ?? 1));
+  const safeSize = Math.min(200, Math.max(10, Math.floor(options?.pageSize ?? 100)));
+  const from = (safePage - 1) * safeSize;
+  const to = from + safeSize - 1;
+  const cleanSearch = options?.search?.trim() ?? "";
+
   const admin = createAdminClient();
+  let wsQuery = admin
+    .from("workspaces")
+    .select("*", { count: "exact" })
+    .order("created_at", { ascending: false });
+
+  if (cleanSearch) {
+    const safe = cleanSearch.replace(/[.,()]/g, "");
+    wsQuery = wsQuery.ilike("name", `%${safe}%`);
+  }
+
   const [
     plans,
-    { data: workspaces, error: wsError },
+    { data: workspaces, count: workspaceTotal, error: wsError },
     { data: subscriptions },
-    { data: members },
-    { data: companies },
-    { data: contacts },
+    { data: usageCounts },
     { data: auditLogs },
     usersList,
   ] = await Promise.all([
     getSubscriptionPlans(),
-    admin.from("workspaces").select("*").order("created_at", { ascending: false }).limit(200),
+    wsQuery.range(from, to),
     admin.from("workspace_subscriptions").select("*"),
-    admin.from("workspace_members").select("workspace_id, status"),
-    admin.from("companies").select("user_id").eq("is_active", true),
-    admin.from("contacts").select("user_id").eq("is_active", true),
+    admin.rpc("get_admin_workspace_usage_counts"),
     admin.from("admin_audit_logs").select("*").order("created_at", { ascending: false }).limit(50),
     admin.auth.admin.listUsers({ page: 1, perPage: 200 }).catch(() => ({ data: { users: [] } })),
   ]);
@@ -99,26 +118,13 @@ export async function getSuperAdminDashboardData(): Promise<ActionResult<SuperAd
   }
 
   const subByWorkspace = new Map((subscriptions ?? []).map((s) => [s.workspace_id, s]));
-
-  const seatCounts = new Map<string, number>();
-  for (const m of members ?? []) {
-    if (m.status === "active" || m.status === "invited") {
-      seatCounts.set(m.workspace_id, (seatCounts.get(m.workspace_id) ?? 0) + 1);
-    }
-  }
-
-  const companyCounts = new Map<string, number>();
-  for (const c of companies ?? []) {
-    companyCounts.set(c.user_id, (companyCounts.get(c.user_id) ?? 0) + 1);
-  }
-
-  const contactCounts = new Map<string, number>();
-  for (const c of contacts ?? []) {
-    contactCounts.set(c.user_id, (contactCounts.get(c.user_id) ?? 0) + 1);
-  }
+  const countsByWorkspace = new Map(
+    (usageCounts ?? []).map((row) => [row.workspace_id, row])
+  );
 
   const summaries: AdminWorkspaceSummary[] = (workspaces ?? []).map((ws) => {
     const sub = subByWorkspace.get(ws.id);
+    const counts = countsByWorkspace.get(ws.id);
     const rawOverrides =
       sub?.feature_overrides && typeof sub.feature_overrides === "object" && !Array.isArray(sub.feature_overrides)
         ? (sub.feature_overrides as Record<string, unknown>)
@@ -147,9 +153,9 @@ export async function getSuperAdminDashboardData(): Promise<ActionResult<SuperAd
       featureOverrides,
       aiActionsUsed: sub?.ai_actions_used ?? 0,
       currentPeriodEnd: sub?.current_period_end ?? new Date().toISOString(),
-      companiesCount: companyCounts.get(ws.owner_user_id) ?? 0,
-      contactsCount: contactCounts.get(ws.owner_user_id) ?? 0,
-      seatsUsed: Math.max(1, seatCounts.get(ws.id) ?? 1),
+      companiesCount: Number(counts?.companies_count ?? 0),
+      contactsCount: Number(counts?.contacts_count ?? 0),
+      seatsUsed: Math.max(1, Number(counts?.seats_used ?? 1)),
       createdAt: ws.created_at,
     };
   });
@@ -157,6 +163,9 @@ export async function getSuperAdminDashboardData(): Promise<ActionResult<SuperAd
   return ok({
     plans,
     workspaces: summaries,
+    totalWorkspaces: workspaceTotal ?? summaries.length,
+    page: safePage,
+    pageSize: safeSize,
     auditLogs: auditLogs ?? [],
   });
 }

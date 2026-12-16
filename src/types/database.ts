@@ -660,6 +660,7 @@ export interface Database {
           email_id: string
           event_type: string
           provider: string
+          svix_id: string | null
           raw_payload: Json
           occurred_at: string
           created_at: string
@@ -672,6 +673,7 @@ export interface Database {
           email_id: string
           event_type: string
           provider?: string
+          svix_id?: string | null
           raw_payload?: Json
           occurred_at?: string
           created_at?: string
@@ -684,10 +686,41 @@ export interface Database {
           email_id?: string
           event_type?: string
           provider?: string
+          svix_id?: string | null
           raw_payload?: Json
           occurred_at?: string
           created_at?: string
           updated_at?: string
+        }
+        Relationships: []
+      },
+      email_suppressions: {
+        Row: {
+          id: string
+          workspace_id: string | null
+          user_id: string
+          email: string
+          reason: string
+          source_email_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id?: string | null
+          user_id: string
+          email: string
+          reason: string
+          source_email_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string | null
+          user_id?: string
+          email?: string
+          reason?: string
+          source_email_id?: string | null
+          created_at?: string
         }
         Relationships: []
       },
@@ -799,6 +832,7 @@ export interface Database {
       emails: {
         Row: {
           id: string
+          workspace_id: string | null
           user_id: string
           org_id: string | null
           interaction_id: string | null
@@ -823,6 +857,7 @@ export interface Database {
           template_id: string | null
           scheduled_at: string | null
           idempotency_key: string | null
+          unsubscribe_token: string | null
           retry_count: number
           last_error: string | null
           provider: string
@@ -841,6 +876,7 @@ export interface Database {
         }
         Insert: {
           id?: string
+          workspace_id?: string | null
           user_id: string
           org_id?: string | null
           interaction_id?: string | null
@@ -865,6 +901,7 @@ export interface Database {
           template_id?: string | null
           scheduled_at?: string | null
           idempotency_key?: string | null
+          unsubscribe_token?: string | null
           retry_count?: number
           last_error?: string | null
           provider?: string
@@ -883,6 +920,7 @@ export interface Database {
         }
         Update: {
           id?: string
+          workspace_id?: string | null
           user_id?: string
           org_id?: string | null
           interaction_id?: string | null
@@ -907,6 +945,7 @@ export interface Database {
           template_id?: string | null
           scheduled_at?: string | null
           idempotency_key?: string | null
+          unsubscribe_token?: string | null
           retry_count?: number
           last_error?: string | null
           provider?: string
@@ -1603,6 +1642,75 @@ export interface Database {
           status?: string
           created_at?: string
           updated_at?: string
+        }
+        Relationships: []
+      },
+      workspace_invites: {
+        Row: {
+          id: string
+          workspace_id: string
+          member_id: string
+          email: string
+          role: string
+          token_hash: string
+          invited_by: string | null
+          expires_at: string
+          accepted_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          workspace_id: string
+          member_id: string
+          email: string
+          role?: string
+          token_hash: string
+          invited_by?: string | null
+          expires_at?: string
+          accepted_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          workspace_id?: string
+          member_id?: string
+          email?: string
+          role?: string
+          token_hash?: string
+          invited_by?: string | null
+          expires_at?: string
+          accepted_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      },
+      payment_webhook_events: {
+        Row: {
+          id: string
+          provider: string
+          event_id: string
+          event_type: string
+          workspace_id: string | null
+          payload: Json
+          processed_at: string
+        }
+        Insert: {
+          id?: string
+          provider: string
+          event_id: string
+          event_type: string
+          workspace_id?: string | null
+          payload?: Json
+          processed_at?: string
+        }
+        Update: {
+          id?: string
+          provider?: string
+          event_id?: string
+          event_type?: string
+          workspace_id?: string | null
+          payload?: Json
+          processed_at?: string
         }
         Relationships: []
       },
@@ -2322,6 +2430,29 @@ export interface Database {
       provision_default_pipeline: {
         Args: { p_user_id: string; p_workspace_id?: string | null }
         Returns: string
+      }
+      accept_workspace_invite: {
+        Args: { p_token_hash: string }
+        Returns: string
+      }
+      get_workspace_currency_summary: {
+        Args: { p_user_id: string }
+        Returns: {
+          status: string
+          currency: string
+          deal_count: number
+          total_amount: number
+          weighted_amount: number
+        }[]
+      }
+      get_admin_workspace_usage_counts: {
+        Args: Record<string, never>
+        Returns: {
+          workspace_id: string
+          companies_count: number
+          contacts_count: number
+          seats_used: number
+        }[]
       }
     }
     Enums: {

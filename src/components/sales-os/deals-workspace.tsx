@@ -1009,7 +1009,7 @@ export function DealsWorkspace({
               type="button"
               onClick={() => setShowUpgradeModal(false)}
               aria-label="Close"
-              className="absolute right-4 top-4 z-10 rounded-full p-1 text-text-secondary hover:bg-background"
+              className="absolute right-4 top-4 z-10 rounded-lg p-1.5 text-text-secondary hover:bg-background"
             >
               <X className="h-4 w-4" />
             </button>

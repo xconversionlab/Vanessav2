@@ -45,14 +45,12 @@ export default async function DealsPage({
     supabase
       .from("companies")
       .select("id, name")
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("name", { ascending: true })
       .limit(200),
     supabase
       .from("contacts")
       .select("id, first_name, last_name, customer_kind")
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("first_name", { ascending: true })
       .limit(200),

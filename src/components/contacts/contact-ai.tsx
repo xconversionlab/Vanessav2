@@ -8,11 +8,11 @@ export function ContactAI({ contact }: { contact: Contact }) {
     contact.ai_communication_style !== null;
 
   return (
-    <div className="rounded-[8px] border border-ai/30 bg-ai/5 p-5">
+    <div className="rounded-2xl border border-accent-primary/25 bg-[#EFEAFF]/45 p-5">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-sm font-semibold text-text-primary">AI Insights</h2>
-        <span className="rounded-full bg-ai/15 px-2 py-0.5 text-xs font-medium text-ai">
-          AI
+        <span className="text-xs font-semibold text-accent-primary">
+          AI · Inferred
         </span>
       </div>
 
@@ -28,7 +28,7 @@ export function ContactAI({ contact }: { contact: Contact }) {
         <div className="flex flex-col gap-4">
           {contact.ai_relationship_score !== null && (
             <div className="flex items-center gap-3">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-ai/40 text-sm font-semibold text-ai">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-accent-primary/40 bg-surface font-mono text-sm font-semibold tabular-nums text-accent-primary">
                 {contact.ai_relationship_score}
               </div>
               <p className="text-sm text-text-secondary">Relationship score</p>

@@ -42,6 +42,50 @@ export async function getCatalogItems(options?: {
   return ok(data ?? []);
 }
 
+export async function getCatalogItemsPaged(
+  options?: {
+    includeInactive?: boolean;
+    search?: string;
+  },
+  page: number = 1,
+  pageSize: number = 48
+): Promise<ActionResult<{ items: CatalogItem[]; totalCount: number; page: number; pageSize: number }>> {
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
+  }
+  const { supabase } = auth;
+
+  const safePage = Math.max(1, Math.floor(page));
+  const safeSize = Math.min(120, Math.max(10, Math.floor(pageSize)));
+  const from = (safePage - 1) * safeSize;
+  const to = from + safeSize - 1;
+
+  let query = supabase.from("catalog_items").select("*", { count: "exact" });
+
+  if (!options?.includeInactive) {
+    query = query.eq("is_active", true);
+  }
+  if (options?.search?.trim()) {
+    const safe = options.search.trim().replace(/[.,()]/g, "");
+    query = query.or(`name.ilike.%${safe}%,category.ilike.%${safe}%,sku.ilike.%${safe}%`);
+  }
+
+  const { data, count, error } = await query
+    .order("updated_at", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    return fail("Couldn't load catalogue items. Try again.", "DATABASE_ERROR");
+  }
+  return ok({
+    items: data ?? [],
+    totalCount: count ?? (data?.length ?? 0),
+    page: safePage,
+    pageSize: safeSize,
+  });
+}
+
 export async function createCatalogItem(input: unknown): Promise<ActionResult<CatalogItem>> {
   const parsed = catalogItemSchema.safeParse(input);
   if (!parsed.success) {

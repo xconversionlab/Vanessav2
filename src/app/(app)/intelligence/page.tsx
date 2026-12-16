@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getRevenueRadarAndPulse } from "@/actions/intelligence";
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
@@ -28,22 +29,21 @@ export default async function IntelligencePage() {
     supabase
       .from("companies")
       .select("id, name")
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("name", { ascending: true })
       .limit(100),
     supabase
       .from("contacts")
       .select("id, first_name, last_name")
-      .eq("user_id", user.id)
       .eq("is_active", true)
       .order("first_name", { ascending: true })
       .limit(100),
   ]);
 
+  const loadFailed = !radarRes.success || Boolean(companiesRes.error) || Boolean(contactsRes.error);
   const radarData = radarRes.success
     ? radarRes.data
-    : { radarSignals: [], pulseItems: [], recentAutopsies: [], locked: true };
+    : { radarSignals: [], pulseItems: [], recentAutopsies: [], locked: false };
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 md:px-6">
@@ -52,9 +52,26 @@ export default async function IntelligencePage() {
           Vanessa AI Intelligence Suite
         </h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Proactive revenue signals, relationship health pulse, lost-deal forensics, catalog matchmaking, and interactive roleplay coaching.
+          Proactive revenue signals, relationship health pulse, lost-deal forensics, catalog
+          matchmaking, and interactive roleplay coaching.
         </p>
       </div>
+
+      {loadFailed && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DC4545]/30 bg-[#FEECEC] px-4 py-3 text-sm text-[#DC4545]"
+        >
+          <span>
+            {!radarRes.success
+              ? radarRes.error
+              : "Some workspace accounts could not be loaded for the Intelligence Hub."}
+          </span>
+          <Link href="/intelligence" className="font-semibold underline">
+            Retry
+          </Link>
+        </div>
+      )}
 
       <IntelligenceHub
         radarSignals={radarData.radarSignals}

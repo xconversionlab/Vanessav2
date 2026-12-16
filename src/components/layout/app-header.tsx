@@ -42,18 +42,18 @@ export function AppHeader({
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <Link
           href="/deals?new=1"
-          className="hidden items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-text-primary transition hover:border-accent-primary hover:text-accent-primary lg:inline-flex"
+          className="hidden whitespace-nowrap shrink-0 items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold text-text-primary transition hover:border-accent-primary hover:text-accent-primary lg:inline-flex"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           New Deal
         </Link>
         <Link
           href="/settings/billing"
-          className="hidden items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-medium text-text-primary transition hover:border-accent-primary sm:inline-flex"
+          className="hidden whitespace-nowrap shrink-0 items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-medium text-text-primary transition hover:border-accent-primary sm:inline-flex"
           title="View plan and monthly AI usage"
         >
           <span className="font-semibold text-accent-primary">{planName}</span>
-          <span className="text-text-secondary">·</span>
+          <span className="text-text-secondary" aria-hidden="true">·</span>
           <span className="font-mono tabular-nums text-text-secondary">
             {aiRemaining}/{aiAllowance} AI
           </span>
@@ -62,29 +62,35 @@ export function AppHeader({
         {isFounder && (
           <Link
             href="/admin"
-            className="hidden items-center gap-1 rounded-xl bg-[#291C43] px-3 py-1.5 text-xs font-semibold text-[#E6D8FF] hover:bg-[#38275B] md:inline-flex"
+            className="hidden whitespace-nowrap shrink-0 items-center gap-1 rounded-xl bg-[#20202C] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-primary md:inline-flex"
           >
             <Shield className="h-3.5 w-3.5" aria-hidden="true" />
             Founder
           </Link>
         )}
 
-        <span className="hidden max-w-[150px] truncate text-sm font-semibold sm:inline">
-          {name === "Sales professional" ? "Your workspace" : name}
-        </span>
-        <span
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E9E2F7] text-sm font-bold text-accent-primary"
-          aria-hidden="true"
+        <Link
+          href="/settings/account"
+          className="flex items-center gap-2 rounded-xl px-1.5 py-1 transition hover:bg-background"
+          title="Account & privacy settings"
         >
-          {initial}
-        </span>
+          <span className="hidden max-w-[150px] truncate text-sm font-semibold sm:inline">
+            {name === "Sales professional" ? "Your workspace" : name}
+          </span>
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFEAFF] text-sm font-bold text-accent-primary"
+            aria-hidden="true"
+          >
+            {initial}
+          </span>
+        </Link>
         {!privateMode && (
           <form action={signOut}>
             <button
               type="submit"
               aria-label="Sign out"
               title="Sign out"
-              className="rounded-xl border border-border p-2 text-text-secondary hover:text-accent-primary"
+              className="rounded-xl border border-border p-2 text-text-secondary transition hover:border-accent-primary hover:text-accent-primary"
             >
               <LogOut size={17} />
             </button>

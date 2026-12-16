@@ -27,7 +27,7 @@ export function RelationshipTimeline({ events }: { events: TimelineEvent[] }) {
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="divide-y divide-border rounded-xl border border-border bg-surface">
       {events.map((event) => {
         const Icon = TYPE_ICON[event.type];
         const isScoreDrop =
@@ -41,14 +41,16 @@ export function RelationshipTimeline({ events }: { events: TimelineEvent[] }) {
             (event.data as { score: number; previous_score: number }).previous_score;
 
         return (
-          <div key={event.id} className="flex gap-3 border-l-2 border-border pb-4 pl-4 last:pb-0">
-            <div className={`-ml-[calc(1rem+9px)] mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${TYPE_TONE[event.type]}`}>
+          <div key={event.id} className="flex items-start gap-3 p-4">
+            <div className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${TYPE_TONE[event.type]}`}>
               {isScoreDrop ? <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" /> : <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
             </div>
-            <div className="flex-1 pb-1">
-              <div className="flex items-center justify-between">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-medium capitalize text-text-primary">{event.title}</p>
-                <time className="text-xs text-text-secondary">{new Date(event.occurredAt).toLocaleDateString()}</time>
+                <time className="shrink-0 font-mono text-xs tabular-nums text-text-secondary">
+                  {new Date(event.occurredAt).toLocaleDateString()}
+                </time>
               </div>
               {event.summary && <p className="mt-0.5 text-sm text-text-secondary">{event.summary}</p>}
             </div>

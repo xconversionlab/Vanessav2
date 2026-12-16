@@ -71,6 +71,58 @@ export async function getCompanies(
   return ok(data ?? []);
 }
 
+export async function getCompaniesPaged(
+  filters: CompanyFilters = {},
+  page: number = 1,
+  pageSize: number = 40
+): Promise<ActionResult<{ items: Company[]; totalCount: number; page: number; pageSize: number }>> {
+  const parsed = companyFiltersSchema.safeParse(filters);
+  if (!parsed.success) {
+    return fail(parsed.error.issues[0]?.message ?? "Invalid filters", "VALIDATION_ERROR");
+  }
+
+  const auth = await requireAuthenticatedUser();
+  if (!auth) {
+    return fail("Workspace session unavailable", "UNAUTHORIZED");
+  }
+  const { supabase } = auth;
+
+  const safePage = Math.max(1, Math.floor(page));
+  const safeSize = Math.min(100, Math.max(10, Math.floor(pageSize)));
+  const from = (safePage - 1) * safeSize;
+  const to = from + safeSize - 1;
+
+  let query = supabase
+    .from("companies")
+    .select("*", { count: "exact" })
+    .eq("is_active", parsed.data.isActive ?? true);
+
+  if (parsed.data.companyType) query = query.eq("company_type", parsed.data.companyType);
+  if (parsed.data.leadStage) query = query.eq("lead_stage", parsed.data.leadStage);
+  if (parsed.data.state) query = query.eq("state", parsed.data.state);
+  if (parsed.data.search) {
+    const safe = parsed.data.search.replace(/[.,()]/g, "");
+    query = query.or(
+      `name.ilike.%${safe}%,city.ilike.%${safe}%,owner_name.ilike.%${safe}%,industry_label.ilike.%${safe}%`
+    );
+  }
+
+  const { data, count, error } = await query
+    .order("updated_at", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    return fail("Couldn't load companies. Try again.", "DATABASE_ERROR");
+  }
+
+  return ok({
+    items: data ?? [],
+    totalCount: count ?? (data?.length ?? 0),
+    page: safePage,
+    pageSize: safeSize,
+  });
+}
+
 export async function getCompany(id: string): Promise<ActionResult<Company>> {
   const parsedId = companyIdSchema.safeParse(id);
   if (!parsedId.success) {
@@ -169,7 +221,14 @@ export async function updateCompany(
     ...(custom_fields ? { custom_fields: custom_fields as Json } : {}),
   };
   if (parsed.data.lead_stage) {
-    updatePayload.stage_changed_at = new Date().toISOString();
+    const { data: existingCompany } = await supabase
+      .from("companies")
+      .select("lead_stage")
+      .eq("id", parsedId.data)
+      .maybeSingle();
+    if (existingCompany && existingCompany.lead_stage !== parsed.data.lead_stage) {
+      updatePayload.stage_changed_at = new Date().toISOString();
+    }
   }
 
   const { data, error } = await supabase

@@ -4,7 +4,7 @@ function ScoreRing({ label, score }: { label: string; score: number | null }) {
   if (score === null) return null;
   return (
     <div className="flex flex-col items-center gap-1">
-      <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-ai/40 text-sm font-semibold text-ai">
+      <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-accent-primary/40 bg-surface font-mono text-sm font-semibold tabular-nums text-accent-primary">
         {score}
       </div>
       <p className="text-center text-xs text-text-secondary">{label}</p>
@@ -26,11 +26,11 @@ export function CompanyAI({ company }: { company: Company }) {
     company.ai_summary !== null;
 
   return (
-    <div className="rounded-[8px] border border-ai/30 bg-ai/5 p-5">
+    <div className="rounded-2xl border border-accent-primary/25 bg-[#EFEAFF]/45 p-5">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-sm font-semibold text-text-primary">AI Insights</h2>
-        <span className="rounded-full bg-ai/15 px-2 py-0.5 text-xs font-medium text-ai">
-          AI
+        <span className="text-xs font-semibold text-accent-primary">
+          AI · Inferred
         </span>
       </div>
 

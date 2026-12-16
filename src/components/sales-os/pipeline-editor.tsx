@@ -208,7 +208,7 @@ export function PipelineEditor({
         </div>
       )}
       {notice && (
-        <div className="flex items-center gap-2 rounded-lg border border-[#246344]/30 bg-[#246344]/5 px-4 py-3 text-xs text-[#246344]">
+        <div className="flex items-center gap-2 rounded-lg border border-[#15572E]/25 bg-[#DDF3E4] px-4 py-3 text-xs font-medium text-[#15572E]">
           <Check className="h-4 w-4" aria-hidden="true" />
           {notice}
         </div>

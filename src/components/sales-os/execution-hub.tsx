@@ -396,7 +396,7 @@ export function ExecutionHub({
                         <button
                           type="button"
                           onClick={() => handleMeetingStatus(m.id, "completed")}
-                          className="rounded border border-border bg-background px-2.5 py-1 font-medium text-[#246344] hover:border-[#246344]"
+                          className="rounded border border-[#15572E]/25 bg-[#DDF3E4] px-2.5 py-1 font-medium text-[#15572E] hover:border-[#15572E]"
                         >
                           Mark Completed
                         </button>
@@ -544,13 +544,13 @@ export function ExecutionHub({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleCompleteTask(t.id)}
-                        className="inline-flex items-center gap-1 rounded border border-border bg-background px-2.5 py-1 font-medium text-text-primary hover:border-[#246344] hover:text-[#246344]"
+                        className="inline-flex items-center gap-1 rounded border border-border bg-background px-2.5 py-1 font-medium text-text-primary hover:border-[#15572E] hover:bg-[#DDF3E4] hover:text-[#15572E]"
                       >
                         <Check className="h-3 w-3" aria-hidden="true" />
                         Complete
                       </button>
                     ) : (
-                      <span className="text-[11px] text-[#246344]">Done</span>
+                      <span className="text-[11px] font-semibold text-[#15572E]">Done</span>
                     )}
                   </div>
                 ))}
@@ -602,13 +602,13 @@ export function ExecutionHub({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleFulfillPromise(p.id)}
-                      className="inline-flex items-center gap-1 rounded border border-border bg-background px-3 py-1 font-medium text-[#246344] hover:border-[#246344]"
+                      className="inline-flex items-center gap-1 rounded border border-[#15572E]/25 bg-[#DDF3E4] px-3 py-1 font-medium text-[#15572E] hover:border-[#15572E]"
                     >
                       <Check className="h-3 w-3" aria-hidden="true" />
                       Mark Fulfilled
                     </button>
                   ) : (
-                    <span className="font-medium capitalize text-[#246344]">{p.status}</span>
+                    <span className="font-semibold capitalize text-[#15572E]">{p.status}</span>
                   )}
                 </div>
               ))}

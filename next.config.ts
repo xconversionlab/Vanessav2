@@ -9,12 +9,19 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: [
-      { key: "X-Frame-Options", value: "DENY" },
-      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
+    const isDev = process.env.NODE_ENV !== "production";
+    const csp = isDev
+      ? "frame-ancestors 'self' https://aistudio.google.com https://*.aistudio.google.com https://*.googleusercontent.com https://*.scf.usercontent.goog http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'"
+      : "frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
+
+    const headers = [
+      ...(isDev ? [] : [{ key: "X-Frame-Options", value: "DENY" }]),
+      { key: "Content-Security-Policy", value: csp },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    ] }];
+    ];
+
+    return [{ source: "/:path*", headers }];
   },
   images: {
     remotePatterns: [],

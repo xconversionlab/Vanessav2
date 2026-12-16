@@ -123,7 +123,7 @@ export function ReportsDashboard({
             <div className="mt-2 space-y-1.5">
               {data.wonByCurrency.map((b) => (
                 <div key={b.currency}>
-                  <p className="font-mono text-xl font-semibold text-[#246344] tabular-nums">
+                  <p className="font-mono text-xl font-semibold text-[#15572E] tabular-nums">
                     {b.formattedTotal}
                   </p>
                   <p className="text-xs text-text-secondary">{b.count} won deals</p>
@@ -223,7 +223,7 @@ export function ReportsDashboard({
               </div>
               <div>
                 <dt className="text-text-secondary">Promises Fulfilled</dt>
-                <dd className="mt-0.5 font-mono text-lg font-semibold text-[#246344] tabular-nums">
+                <dd className="mt-0.5 font-mono text-lg font-semibold text-[#15572E] tabular-nums">
                   {data.activityTotals.promisesFulfilled}
                 </dd>
               </div>

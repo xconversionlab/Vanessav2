@@ -30,7 +30,12 @@ function getClient(): GoogleGenAI {
         "GEMINI_API_KEY is not set. Add it to your Vercel environment variables."
       );
     }
-    clientInstance = new GoogleGenAI({ apiKey });
+    clientInstance = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: { "User-Agent": "aistudio-build" },
+      },
+    });
   }
   return clientInstance;
 }

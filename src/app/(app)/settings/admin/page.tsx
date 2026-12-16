@@ -39,27 +39,27 @@ export default async function WorkspaceAdminSettingsPage() {
             <strong className="text-text-primary">{entitlements.workspaceName}</strong>.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DDEBE2] px-3 py-1 text-xs font-semibold text-[#246344]">
-          <ShieldCheck className="h-4 w-4" /> Scale Governance Active
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#DDF3E4] px-3 py-1.5 text-xs font-semibold text-[#15572E]">
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Scale Governance Active
         </span>
       </div>
 
       <section className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-border bg-surface p-4">
           <p className="text-xs text-text-secondary">Active &amp; Invited Seats</p>
-          <p className="mt-1 text-2xl font-bold text-text-primary">
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-text-primary">
             {members.filter((m) => m.status !== "revoked").length} / {entitlements.seatLimit}
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-4">
           <p className="text-xs text-text-secondary">Monthly AI Capacity</p>
-          <p className="mt-1 text-2xl font-bold text-text-primary">
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-text-primary">
             {entitlements.monthlyAiActions.toLocaleString()}
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-4">
           <p className="text-xs text-text-secondary">Audit Events Recorded</p>
-          <p className="mt-1 text-2xl font-bold text-text-primary">{auditLogs.length}</p>
+          <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-text-primary">{auditLogs.length}</p>
         </div>
       </section>
 

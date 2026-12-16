@@ -190,7 +190,7 @@ export function DealDetailClient({
         </div>
       )}
       {notice && (
-        <div className="flex items-center gap-2 rounded-lg border border-[#246344]/30 bg-[#246344]/5 px-4 py-3 text-xs text-[#246344]">
+        <div className="flex items-center gap-2 rounded-lg border border-[#15572E]/25 bg-[#DDF3E4] px-4 py-3 text-xs font-medium text-[#15572E]">
           <Check className="h-4 w-4" aria-hidden="true" />
           {notice}
         </div>
@@ -447,7 +447,7 @@ export function DealDetailClient({
               ) : (
                 <Link
                   href="/settings/billing"
-                  className="inline-flex items-center gap-1 rounded-lg border border-accent-primary/40 bg-[#EDE5FD] px-3 py-1.5 text-xs font-semibold text-accent-primary"
+                  className="inline-flex items-center gap-1 rounded-lg border border-accent-primary/40 bg-[#EFEAFF] px-3 py-1.5 text-xs font-semibold text-accent-primary whitespace-nowrap"
                 >
                   <Lock className="h-3 w-3" aria-hidden="true" />
                   Studio+
@@ -486,7 +486,7 @@ export function DealDetailClient({
                   </div>
                 )}
                 {autopsy.reopen_strategy && (
-                  <div className="rounded-lg border border-accent-primary/25 bg-[#EDE5FD]/40 p-3">
+                  <div className="rounded-lg border border-accent-primary/25 bg-[#EFEAFF]/55 p-3">
                     <p className="font-semibold text-accent-primary">Next / Re-open Play</p>
                     <p className="mt-1 text-text-primary">{autopsy.reopen_strategy}</p>
                   </div>

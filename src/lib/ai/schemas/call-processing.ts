@@ -29,6 +29,8 @@ export const callProcessingResultSchema = z.object({
       owner_name: z.string().nullable().optional(),
       number_of_stations: z.number().int().min(0).nullable().optional(),
       service_area: z.string().nullable().optional(),
+      industry_label: z.string().nullable().optional(),
+      preferred_currency: z.string().nullable().optional(),
       suggested_stage: z
         .enum([
           "raw", "researched", "contacted", "engaged", "qualified",

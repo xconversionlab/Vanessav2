@@ -90,7 +90,7 @@ export async function approveCompanyUpdates(
   const ALLOWED_FIELDS = [
     "fleet_size", "currently_hiring", "has_internal_recruiter",
     "outsources_recruiting", "recruitment_vendor", "owner_name",
-    "number_of_stations", "service_area",
+    "number_of_stations", "service_area", "industry_label", "preferred_currency",
   ] as const;
 
   const update: CompanyUpdate = { source: "quo_transcript" };
@@ -110,7 +110,13 @@ export async function approveCompanyUpdates(
       case "recruitment_vendor":
       case "owner_name":
       case "service_area":
-        if (typeof value === "string") update[field] = value;
+      case "industry_label":
+        if (typeof value === "string" && value.trim()) update[field] = value.trim();
+        break;
+      case "preferred_currency":
+        if (typeof value === "string" && /^[A-Za-z]{3}$/.test(value.trim())) {
+          update.preferred_currency = value.trim().toUpperCase();
+        }
         break;
     }
   }

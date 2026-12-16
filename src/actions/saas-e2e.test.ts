@@ -112,6 +112,8 @@ function createQueryChain(table: string) {
     in: () => chain,
     or: () => chain,
     order: () => chain,
+    ilike: () => chain,
+    range: () => chain,
     limit: () => chain,
     single: async () => {
       if (table === "companies") return mockState.companyInsertResult;
@@ -136,7 +138,7 @@ function createQueryChain(table: string) {
         if (table === "workspace_subscriptions" && mockState.adminSubUpdateError) {
           return Promise.resolve(resolve({ data: null, error: mockState.adminSubUpdateError }));
         }
-        return Promise.resolve(resolve({ data: [], error: null }));
+        return Promise.resolve(resolve({ data: [], count: 0, error: null }));
       }
       if (table === "subscription_plans") {
         return Promise.resolve(
@@ -186,6 +188,9 @@ const fakeAdminClient = {
     }
     if (fn === "check_rate_limit") {
       return { data: true, error: null };
+    }
+    if (fn === "get_admin_workspace_usage_counts") {
+      return { data: [], error: null };
     }
     return { data: null, error: null };
   },

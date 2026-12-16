@@ -81,7 +81,13 @@ export default async function ContactProfilePage({
         <div className="order-2 flex flex-col gap-6 lg:order-1">
           <div>
             <h2 className="mb-3 text-sm font-semibold text-text-primary">Timeline</h2>
-            <RelationshipTimeline events={timelineResult.success ? timelineResult.data.events : []} />
+            {timelineResult.success ? (
+              <RelationshipTimeline events={timelineResult.data.events} />
+            ) : (
+              <p role="alert" className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger">
+                {timelineResult.error}
+              </p>
+            )}
           </div>
           <div>
             <h2 className="mb-3 text-sm font-semibold text-text-primary">

@@ -26,6 +26,7 @@ import {
   BarChart3,
   BriefcaseBusiness,
   Wand2,
+  UserCog,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
@@ -53,6 +54,7 @@ const MORE = [
   { href: "/search", label: "Search CRM", icon: Search },
   { href: "/settings/business", label: "Business Profile", icon: BriefcaseBusiness },
   { href: "/settings/billing", label: "Plan & Usage", icon: CreditCard },
+  { href: "/settings/account", label: "Account & Privacy", icon: UserCog },
   { href: "/settings/team", label: "Team", icon: UsersRound },
 ] as const;
 
@@ -92,7 +94,7 @@ export function MobileNav({ isFounder = false }: { isFounder?: boolean }) {
                 className={cn(
                   "flex items-center gap-2 rounded-xl p-3 text-xs font-medium",
                   active(href)
-                    ? "bg-[#EDE5FD] text-accent-primary"
+                    ? "bg-[#EFEAFF] text-accent-primary"
                     : "bg-background text-text-secondary"
                 )}
               >

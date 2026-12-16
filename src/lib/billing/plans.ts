@@ -582,8 +582,15 @@ export function formatPriceMonthly(cents: number): string {
 }
 
 export function isPaymentGatewayConfigured(): boolean {
-  // No implemented, verified payment provider exists yet.
-  return false;
+  return (
+    process.env.VANESSA_PAYMENT_GATEWAY_ENABLED === "true" &&
+    process.env.VANESSA_RAZORPAY_ENABLED === "true" &&
+    Boolean(
+      process.env.RAZORPAY_KEY_ID?.trim() &&
+        process.env.RAZORPAY_KEY_SECRET?.trim() &&
+        process.env.RAZORPAY_WEBHOOK_SECRET?.trim()
+    )
+  );
 }
 
 export function minimumPlanForFeature(

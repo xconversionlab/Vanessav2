@@ -179,12 +179,16 @@ export async function getWorkspaceEntitlements(
     supabase
       .from("companies")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", workspace.owner_user_id)
+      .or(
+        `workspace_id.eq.${workspace.id},and(workspace_id.is.null,user_id.eq.${workspace.owner_user_id})`
+      )
       .eq("is_active", true),
     supabase
       .from("contacts")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", workspace.owner_user_id)
+      .or(
+        `workspace_id.eq.${workspace.id},and(workspace_id.is.null,user_id.eq.${workspace.owner_user_id})`
+      )
       .eq("is_active", true),
     supabase
       .from("workspace_members")
