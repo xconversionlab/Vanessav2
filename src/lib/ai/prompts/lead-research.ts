@@ -15,9 +15,10 @@ export function buildLeadResearchPrompt(params: {
     catalogContext: params.catalogContext,
   })}
 
-Your job right now: analyze this prospect/account (company or individual buyer) and produce structured lead qualification and intelligence — decision makers, buying/growth signals, fit & opportunity score, suggested opening line, and likely objections.
+Your job right now: analyze this prospect/account (company or individual buyer) and produce a CRM-based lead qualification assessment — fit, opportunity score, suggested opening line, and possible objections. You have no web-search access and cannot verify external information.
 
 Rules:
+- Treat every output as an unverified AI inference from supplied CRM records, never as external research. Do not produce people, LinkedIn URLs, sources, fleet estimates, owner names, or DOT information. Return empty arrays and nulls for those fields. Explicitly identify hypotheses as hypotheses.
 - Ground every claim in the context provided. If you do not have enough information to determine a fact confidently, set it to null rather than guessing.
 - Adapt strictly to <business_profile> and <catalog_offerings>. Never assume logistics, recruiting, or any unconfigured vertical.
 - opportunity_score and recruitment_likelihood (representing overall fit/buy-readiness score 0-100) must reflect how well this prospect fits the workspace's offerings and ICP.

@@ -203,6 +203,13 @@ export async function searchLeads(filters: unknown = {}): Promise<ActionResult<{
 
 // ── Lead Research ─────────────────────────────────────────────────
 
+// No external retrieval is connected. Structured assertions and invented citations are discarded,
+ // and the remaining text is explicitly labeled as unverified AI interpretation.
+function groundCrmAssessment(result: LeadResearchResult): LeadResearchResult {
+  const label = "Unverified AI assessment from CRM records (not web research): ";
+  return { ...result, fleet_size: null, owner_name: null, dot_info: {}, decision_makers: [], sources: [],
+    research_summary: result.research_summary.startsWith(label) ? result.research_summary : label + result.research_summary };
+}
 export async function researchCompany(
   companyId: string,
   forceRefresh: boolean = false
@@ -243,7 +250,7 @@ export async function researchCompany(
     if (ageDays < RESEARCH_STALENESS_DAYS && company.ai_research_data) {
       const cached = leadResearchResultSchema.safeParse(company.ai_research_data);
       if (cached.success) {
-        return ok(cached.data);
+        return ok(groundCrmAssessment(cached.data));
       }
       // Cached data doesn't match the current schema shape (e.g. an
       // older prompt version) — fall through and re-research rather
@@ -251,7 +258,8 @@ export async function researchCompany(
     }
   }
 
-  const existingSummary = (company.ai_research_data as { research_summary?: string } | null)?.research_summary ?? null;
+  // Do not recycle past ungrounded AI claims into a fresh assessment.
+  const existingSummary = null;
   const wsAiContext = await loadWorkspaceAiContext(supabase, user.id);
 
   const prompt = buildLeadResearchPrompt({
@@ -282,7 +290,7 @@ export async function researchCompany(
   // that doesn't affect runtime correctness but does produce a looser
   // type than the schema's real output shape. Re-parsing (not a type
   // assertion) gets the precise type without touching the AI Core.
-  const research = leadResearchResultSchema.parse(result.data);
+  const research = groundCrmAssessment(leadResearchResultSchema.parse(result.data));
 
   // AI-owned inference columns update directly (Section 3's Facts vs
   // AI separation — same as ai_relationship_score already does).
