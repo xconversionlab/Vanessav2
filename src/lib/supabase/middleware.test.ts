@@ -28,6 +28,7 @@ describe("middleware updateSession — direct-to-dashboard single-user flow", ()
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("NODE_ENV", "test");
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
     process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-key";
@@ -35,6 +36,7 @@ describe("middleware updateSession — direct-to-dashboard single-user flow", ()
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     process.env = { ...savedEnv };
   });
 

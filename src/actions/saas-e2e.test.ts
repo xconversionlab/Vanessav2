@@ -278,6 +278,7 @@ vi.mock("@/lib/billing/entitlements", async (importOriginal) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv("NODE_ENV", "test");
   resetMemoryRateLimits();
   vi.stubEnv("VANESSA_PRIVATE_OWNER_MODE", "false");
   vi.stubEnv("VANESSA_ALLOW_SIGNUP", "true");
@@ -287,6 +288,7 @@ beforeEach(() => {
   mockState.user = {
     id: "11111111-1111-4111-8111-111111111111",
     email: "newuser@example.com",
+    email_confirmed_at: "2026-01-01T00:00:00Z",
     user_metadata: { full_name: "Alex Rivera" },
   };
   mockState.entitlements = makeFreeEntitlements();

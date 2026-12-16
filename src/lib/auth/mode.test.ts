@@ -13,6 +13,7 @@ describe("Vanessa commercial/private access boundaries", () => {
     expect(isWorkspaceUserAllowed({ email: "sales@example.com", email_confirmed_at: "2026-01-01" })).toBe(true);
   });
   it("allows disabling signup explicitly and disables signup in private owner mode", () => {
+    vi.stubEnv("NODE_ENV", "test");
     vi.stubEnv("VANESSA_PRIVATE_OWNER_MODE", "false");
     vi.stubEnv("VANESSA_ALLOW_SIGNUP", "false");
     expect(isSignupEnabled()).toBe(false);
