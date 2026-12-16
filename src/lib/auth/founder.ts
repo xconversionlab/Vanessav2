@@ -1,47 +1,12 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-function getFounderEnvAllowlist(): Set<string> {
-  const raw = process.env.VANESSA_FOUNDER_EMAILS ?? "";
-  return new Set(
-    raw
-      .split(",")
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean)
-  );
-}
-
-/**
- * Authorizes Super Admin founder access strictly from verified server-side
- * Supabase user identity (`email` / `id`) matched against `VANESSA_FOUNDER_EMAILS`
- * or the `founder_admins` database table. Never trusts client claims.
- */
-export async function isFounderUser(user: {
-  id: string;
-  email?: string | null;
-}): Promise<boolean> {
-  const normalizedEmail = user.email?.trim().toLowerCase();
-  if (!normalizedEmail) return false;
-
-  if (getFounderEnvAllowlist().has(normalizedEmail)) {
-    return true;
-  }
-
+/** Founder privilege is pinned to an explicitly granted, verified Auth user ID. */
+export async function isFounderUser(user: { id: string; email?: string | null; email_confirmed_at?: string | null }): Promise<boolean> {
+  if (!user.email_confirmed_at) return false;
   try {
     const admin = createAdminClient();
-    const { data, error } = await admin
-      .from("founder_admins")
-      .select("id")
-      .or(`user_id.eq.${user.id},email.eq.${normalizedEmail}`)
-      .limit(1)
-      .maybeSingle();
-
-    if (!error && data) {
-      return true;
-    }
-  } catch {
-    // Fail closed if admin client is unavailable
-  }
-
-  return false;
+    const { data, error } = await admin.from("founder_admins").select("id").eq("user_id", user.id).maybeSingle();
+    return !error && Boolean(data);
+  } catch { return false; }
 }

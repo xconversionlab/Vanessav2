@@ -86,8 +86,8 @@ export async function createWorkspace(formData: FormData): Promise<void> {
       },
     });
     if (!error && data.user) {
-      await ensureWorkspaceProvisioned(data.user.id, parsed.data.email, parsed.data.name);
-      result = data.session ? "ok" : "sent";
+      if (data.session && isWorkspaceUserAllowed(data.user)) await ensureWorkspaceProvisioned(data.user.id, parsed.data.email, parsed.data.name);
+      result = data.session && isWorkspaceUserAllowed(data.user) ? "ok" : "sent";
     } else if (!error) {
       result = data.session ? "ok" : "sent";
     }

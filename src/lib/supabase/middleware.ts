@@ -16,20 +16,6 @@ function isPassthroughApiPath(path: string): boolean {
   return PASSTHROUGH_API_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix));
 }
 
-function withIframeCookieSupport(request: NextRequest, options: CookieOptions): CookieOptions {
-  const forwardedProto = request.headers.get("x-forwarded-proto");
-  const isHttps =
-    forwardedProto?.split(",")[0]?.trim() === "https" ||
-    request.url.startsWith("https://") ||
-    process.env.NODE_ENV === "production";
-  const isIframe = request.headers.get("sec-fetch-dest") === "iframe";
-
-  if (isHttps && isIframe) {
-    return { ...options, secure: true, sameSite: "none" };
-  }
-  return options;
-}
-
 /**
  * Refreshes verified Supabase sessions. Public mode never auto-mints an
  * owner session; the original direct dashboard is explicitly private-only.
@@ -76,7 +62,7 @@ export async function updateSession(request: NextRequest) {
         }
         response = NextResponse.next({ request });
         for (const [name, { value, options }] of pendingCookies) {
-          response.cookies.set(name, value, withIframeCookieSupport(request, options));
+          response.cookies.set(name, value, { ...options, sameSite: "lax" });
         }
       },
     },
@@ -103,7 +89,7 @@ export async function updateSession(request: NextRequest) {
     target.search = "";
     const redirect = NextResponse.redirect(target);
     for (const [name, { value, options }] of pendingCookies) {
-      redirect.cookies.set(name, value, withIframeCookieSupport(request, options));
+      redirect.cookies.set(name, value, { ...options, sameSite: "lax" });
     }
     return redirect;
   }

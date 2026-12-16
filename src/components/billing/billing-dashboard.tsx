@@ -4,6 +4,7 @@ import {
   ALL_FEATURE_KEYS,
   FEATURE_DEFINITIONS,
   formatPriceMonthly,
+  isPilotPausedFeature,
   type SubscriptionPlanRecord,
   type WorkspaceEntitlements,
 } from "@/lib/billing/plans";
@@ -183,7 +184,7 @@ export function BillingDashboard({
         <div className="grid gap-3 md:grid-cols-2">
           {ALL_FEATURE_KEYS.map((key) => {
             const def = FEATURE_DEFINITIONS[key];
-            const unlocked = entitlements.features[key];
+            const unlocked = entitlements.features[key] && !isPilotPausedFeature(key);
             return (
               <div
                 key={key}
@@ -203,7 +204,7 @@ export function BillingDashboard({
                   </span>
                 ) : (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-elevated px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
-                    <Lock className="h-3 w-3" /> {def.minimumPlan.toUpperCase()}
+                    <Lock className="h-3 w-3" /> {isPilotPausedFeature(key) ? "Paused" : def.minimumPlan.toUpperCase()}
                   </span>
                 )}
               </div>
@@ -219,7 +220,7 @@ export function BillingDashboard({
               Available Subscription Tiers
             </h2>
             <p className="text-xs text-text-secondary">
-              Compare seat limits, CRM capacity and AI allowances across all 4 tiers.
+              Planned CRM capacity and AI allowances. Paid checkout and shared seats are not available.
             </p>
           </div>
           <Link href="/pricing" className="text-xs font-semibold text-accent-primary hover:underline">
@@ -252,10 +253,10 @@ export function BillingDashboard({
                     {formatPriceMonthly(plan.priceMonthlyCents)}
                     <span className="text-xs font-medium text-text-secondary"> / mo</span>
                   </p>
-                  <p className="mt-2 text-xs leading-relaxed text-text-secondary">{plan.tagline}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-text-secondary">{plan.id === "team" || plan.id === "scale" ? "Planned premium individual capacity; shared workspaces and outbound sending are paused." : plan.tagline}</p>
 
                   <ul className="mt-4 space-y-1.5 border-t border-border pt-3 text-xs text-text-secondary">
-                    <li>{plan.seatLimit} user seat{plan.seatLimit === 1 ? "" : "s"}</li>
+                    <li>1 individual workspace</li>
                     <li>
                       {plan.maxCompanies === null
                         ? "Unlimited companies"

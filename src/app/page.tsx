@@ -190,7 +190,7 @@ export default async function Home() {
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-text-secondary">
               Built for B2B, B2C, D2C, and hybrid teams worldwide. Adapt Vanessa to your exact
-              products, services, currencies, and sales cycle — starting free with no credit card.
+              products, services, currencies, and sales cycle — available to existing pilot users.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={startHref} className={primary}>
@@ -272,7 +272,7 @@ export default async function Home() {
                 Plans for every stage
               </p>
               <h2 className="mt-2 font-serif text-4xl font-semibold tracking-tight">
-                Start free, scale when your team grows.
+                Individual sales intelligence — currently in private pilot.
               </h2>
             </div>
             <Link href="/pricing" className="text-sm font-semibold text-accent-primary hover:underline">
@@ -298,9 +298,9 @@ export default async function Home() {
                     {formatPriceMonthly(plan.priceMonthlyCents)}
                     <span className="font-sans text-sm font-medium text-text-secondary"> / month</span>
                   </p>
-                  <p className="mt-3 text-sm leading-relaxed text-text-secondary">{plan.tagline}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-text-secondary">{plan.id === "team" || plan.id === "scale" ? "Planned individual premium capacity; collaboration and outbound delivery are not yet available." : plan.tagline}</p>
                   <ul className="mt-5 space-y-2 border-t border-border pt-4 text-xs text-text-secondary">
-                    <li>{plan.seatLimit} team seat{plan.seatLimit === 1 ? "" : "s"}</li>
+                    <li>1 individual workspace</li>
                     <li>
                       {plan.maxCompanies === null
                         ? "Unlimited companies"
@@ -320,7 +320,7 @@ export default async function Home() {
                       href={startHref}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-primary/90"
                     >
-                      Start Free <ArrowRight size={15} />
+                      {signup ? "Start Free" : "Sign in"} <ArrowRight size={15} />
                     </Link>
                   ) : (
                     <Link
@@ -340,11 +340,11 @@ export default async function Home() {
           <div className="rounded-[28px] bg-[#291C43] p-8 text-[#FFF8F2] sm:p-12 lg:flex lg:items-center lg:justify-between lg:gap-8">
             <div className="max-w-xl">
               <BarChart3 className="mb-4 h-8 w-8 text-[#C9B1FF]" />
-              <h2 className="font-serif text-4xl font-semibold">Start free in under a minute.</h2>
+              <h2 className="font-serif text-4xl font-semibold">Access your Vanessa workspace.</h2>
               <p className="mt-4 text-sm leading-relaxed text-[#E3D8F3]">
                 {signup
                   ? "Every new account automatically receives the Free plan with 50 companies, 100 contacts/customers, custom pipeline, product catalogue, tasks and 15 monthly AI actions — no credit card required."
-                  : "Registration is currently invitation-only. Existing users can sign in directly."}
+                  : "New registration is temporarily paused. Existing users can sign in directly."}
               </p>
             </div>
             <div className="mt-6 flex flex-wrap gap-3 lg:mt-0">
@@ -381,11 +381,11 @@ export default async function Home() {
                 ],
                 [
                   "Do I need a credit card to create an account?",
-                  "No. Registration provisions your Free workspace automatically without collecting any payment details.",
+                  "Registration is currently paused. Existing users can sign in without payment details.",
                 ],
                 [
                   "How do paid plans work right now?",
-                  "Studio ($49/mo), Team ($149/mo) and Scale ($399/mo) unlock unlimited pipelines, Ask Vanessa AI Q&A, Deal Autopsy, Revenue Radar, Opportunity Matchmaker, AI Sales Simulator, Playbooks, bulk CSV import/export, email automation, team seats and governance. Paid checkout remains inactive until a payment gateway is enabled.",
+                  "These are planned subscription tiers. Existing pilot accounts have assigned access to individual CRM and AI features. Paid checkout, shared team workspaces, and outbound email delivery are not available yet.",
                 ],
                 [
                   "Does Vanessa change CRM facts on its own?",

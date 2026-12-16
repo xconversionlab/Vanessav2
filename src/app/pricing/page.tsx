@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, CreditCard, Sparkles } from "lucide-react";
 import { isSignupEnabled } from "@/lib/auth/mode";
 import { getSubscriptionPlans } from "@/lib/billing/entitlements";
-import { ALL_FEATURE_KEYS, FEATURE_DEFINITIONS, formatPriceMonthly, isPaymentGatewayConfigured } from "@/lib/billing/plans";
+import { ALL_FEATURE_KEYS, FEATURE_DEFINITIONS, formatPriceMonthly, isPaymentGatewayConfigured, isPilotPausedFeature } from "@/lib/billing/plans";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pricing & Plans — Vanessa" };
@@ -47,15 +47,13 @@ export default async function PricingPage() {
 
         <section className="pb-20 pt-14 sm:pt-20">
           <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-accent-primary">
-            Freemium SaaS plans
+            Planned subscription tiers
           </p>
           <h1 className="font-serif text-4xl font-semibold tracking-tight sm:text-6xl">
             Designed for the way you sell.
           </h1>
           <p className="mt-5 max-w-2xl leading-relaxed text-text-secondary">
-            Every new account starts automatically on the Free plan — no credit card required.
-            Start with companies, individual B2C customers, your product catalogue, and a custom
-            sales pipeline, then scale into full AI revenue intelligence and team governance.
+            Vanessa is in a private pilot for individual sales professionals. These tiers describe planned pricing, not products currently available for purchase. Existing users retain their assigned access.
           </p>
 
           {!gatewayConfigured && (
@@ -65,15 +63,14 @@ export default async function PricingPage() {
                 <strong className="font-semibold text-text-primary">
                   Paid checkout is currently inactive:
                 </strong>{" "}
-                Self-serve payment processing will activate once our payment gateway is configured.
-                You can start immediately on the Free plan today without payment details.
+                Registration and checkout are paused. Shared team collaboration and outbound email delivery are not yet available.
               </p>
             </div>
           )}
 
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {plans.map((plan) => {
-              const includedFeatures = ALL_FEATURE_KEYS.filter((k) => plan.features[k]);
+              const includedFeatures = ALL_FEATURE_KEYS.filter((k) => plan.features[k] && !isPilotPausedFeature(k));
               const isFree = plan.id === "free";
               return (
                 <article
@@ -94,10 +91,10 @@ export default async function PricingPage() {
                     {formatPriceMonthly(plan.priceMonthlyCents)}
                     <span className="font-sans text-sm font-medium text-text-secondary"> / month</span>
                   </p>
-                  <p className="mt-3 text-sm leading-relaxed text-text-secondary">{plan.tagline}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-text-secondary">{plan.id === "team" || plan.id === "scale" ? "Planned premium individual capacity; shared workspaces are not available." : plan.tagline}</p>
 
                   <div className="mt-5 space-y-2 border-y border-border py-4 text-xs font-medium text-text-primary">
-                    <p>{plan.seatLimit} user seat{plan.seatLimit === 1 ? "" : "s"}</p>
+                    <p>1 individual workspace</p>
                     <p>
                       {plan.maxCompanies === null
                         ? "Unlimited companies"
@@ -148,7 +145,7 @@ export default async function PricingPage() {
                         className="inline-flex w-full cursor-not-allowed items-center justify-center rounded-full border border-border bg-background px-4 py-2.5 text-xs font-semibold text-text-secondary"
                         title="Paid checkout is inactive until a payment gateway is configured"
                       >
-                        Checkout inactive — gateway pending
+                        Not available for purchase
                       </button>
                     )}
                   </div>

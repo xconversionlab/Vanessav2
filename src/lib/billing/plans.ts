@@ -531,6 +531,9 @@ export function resolveEffectiveEntitlements(params: {
     }
   }
 
+  features.email_automation = false;
+  features.team_collaboration = false;
+
   // Suspended or canceled subscriptions fall back to non-AI / read-only limits cleanly.
   const inactiveStatus = subscription.status === "past_due" || subscription.status === "canceled";
   if (inactiveStatus) {
@@ -564,8 +567,12 @@ export function resolveEffectiveEntitlements(params: {
   };
 }
 
+/** Operational availability is independent of a customer's purchased or complimentary tier. */
+export function isPilotPausedFeature(feature: FeatureKey): boolean {
+  return feature === "email_automation" || feature === "team_collaboration";
+}
 export function hasFeature(entitlements: WorkspaceEntitlements, feature: FeatureKey): boolean {
-  return Boolean(entitlements.features[feature]);
+  return !isPilotPausedFeature(feature) && Boolean(entitlements.features[feature]);
 }
 
 export function formatPriceMonthly(cents: number): string {
@@ -575,7 +582,8 @@ export function formatPriceMonthly(cents: number): string {
 }
 
 export function isPaymentGatewayConfigured(): boolean {
-  return Boolean(process.env.STRIPE_SECRET_KEY) || process.env.VANESSA_PAYMENT_GATEWAY_ENABLED === "true";
+  // No implemented, verified payment provider exists yet.
+  return false;
 }
 
 export function minimumPlanForFeature(

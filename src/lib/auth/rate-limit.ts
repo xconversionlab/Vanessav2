@@ -51,10 +51,10 @@ export async function checkAuthRateLimit(
       return data;
     }
   } catch {
-    // In-memory limiter remains active if DB RPC is unavailable
+    // Fail closed: process-local state is not shared across production instances.
   }
 
-  return true;
+  return false;
 }
 
 export function resetMemoryRateLimits(): void {

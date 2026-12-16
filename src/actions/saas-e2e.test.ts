@@ -16,6 +16,7 @@ const mockState = {
   user: {
     id: "11111111-1111-4111-8111-111111111111",
     email: "founder-trial@example.com",
+    email_confirmed_at: "2026-01-01T00:00:00Z",
     user_metadata: { full_name: "Alex Rivera" },
   },
   entitlements: null as unknown as WorkspaceEntitlements,
@@ -121,7 +122,7 @@ function createQueryChain(table: string) {
     },
     maybeSingle: async () => {
       if (table === "companies") return { data: mockState.companyLookup, error: null };
-      if (table === "founder_admins") return { data: null, error: null };
+      if (table === "founder_admins") return { data: mockState.user.id === "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" ? { id: "founder-row" } : null, error: null };
       return { data: null, error: null };
     },
     then: (resolve: (value: unknown) => unknown) => {
@@ -329,7 +330,7 @@ describe("Freemium SaaS End-to-End Flows", () => {
 
     // 3. Valid signup -> auto-provisions Free workspace and sends to /onboarding
     mockSignUp.mockResolvedValueOnce({
-      data: { user: { id: "new-user-1" }, session: { access_token: "tok" } },
+      data: { user: { id: "new-user-1", email: "alex@example.com", email_confirmed_at: "2026-01-01" }, session: { access_token: "tok" } },
       error: null,
     });
     const validForm = new FormData();
@@ -497,7 +498,7 @@ describe("Freemium SaaS End-to-End Flows", () => {
     for (const res of results) {
       expect(res.success).toBe(false);
       if (!res.success) {
-        expect(res.code).toBe("PLAN_UPGRADE_REQUIRED");
+        expect(["PLAN_UPGRADE_REQUIRED", "FORBIDDEN"]).toContain(res.code);
       }
     }
     expect(mockCallClaude).not.toHaveBeenCalled();
@@ -572,6 +573,7 @@ describe("Freemium SaaS End-to-End Flows", () => {
 
     // 2. Authorized founder succeeds and writes admin audit log
     mockState.user.email = "superfounder@example.com";
+    mockState.user.id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     const allowedDash = await getSuperAdminDashboardData();
     expect(allowedDash.success).toBe(true);
 

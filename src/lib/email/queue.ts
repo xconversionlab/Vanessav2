@@ -1,6 +1,8 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
 import { getEmailProvider } from "./providers";
+import { sanitizeEmailHtml } from "./sanitize";
+import { isPilotPausedFeature } from "@/lib/billing/plans";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -37,12 +39,14 @@ export async function processEmailQueue(
 ): Promise<ProcessQueueResult> {
   const result: ProcessQueueResult = { claimed: 0, sent: 0, failed: 0, deadLettered: 0, rateLimited: 0 };
 
+  if (isPilotPausedFeature("email_automation")) return result;
+
   // Daily sending limit check BEFORE claiming anything — enforced at
   // the point of actual send, not just at generation time (DL-015).
-  const { data: sentTodayCount } = await supabase.rpc("count_emails_sent_today", {
+  const { data: sentTodayCount, error: countError } = await supabase.rpc("count_emails_sent_today", {
     check_user_id: userId,
   });
-  if ((sentTodayCount ?? 0) >= DAILY_SEND_LIMIT) {
+  if (countError || sentTodayCount == null || sentTodayCount >= DAILY_SEND_LIMIT) {
     result.rateLimited = 1;
     return result;
   }
@@ -73,6 +77,8 @@ export async function processEmailQueue(
       .from("emails")
       .select("*")
       .eq("id", queueRow.email_id)
+      .eq("user_id", userId)
+      .eq("status", "queued")
       .maybeSingle();
 
     if (!emailRow) {
@@ -85,7 +91,7 @@ export async function processEmailQueue(
     }
 
     const fromAddress =
-      emailRow.from_email?.trim() || process.env.RESEND_FROM_EMAIL?.trim() || "";
+      process.env.RESEND_FROM_EMAIL?.trim() || "";
 
     if (!fromAddress) {
       await supabase
@@ -114,10 +120,9 @@ export async function processEmailQueue(
     const sendResult = await provider.send({
       from: fromAddress,
       to: emailRow.to_email ?? "",
-      cc: emailRow.cc ?? undefined,
-      bcc: emailRow.bcc ?? undefined,
+      // Never forward user-supplied CC/BCC lists via the platform sender.
       subject: emailRow.subject ?? "(no subject)",
-      html: emailRow.body,
+      html: sanitizeEmailHtml(emailRow.body),
       idempotencyKey: queueRow.idempotency_key,
     });
 

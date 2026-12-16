@@ -3,15 +3,16 @@
 export const LEGACY_OWNER_EMAIL = "owner@vanessa.local";
 
 export function isPrivateOwnerMode(): boolean {
-  return process.env.VANESSA_PRIVATE_OWNER_MODE === "true";
+  return process.env.NODE_ENV !== "production" && process.env.VANESSA_PRIVATE_OWNER_MODE === "true";
 }
 
 export function isSignupEnabled(): boolean {
-  return !isPrivateOwnerMode() && process.env.VANESSA_ALLOW_SIGNUP !== "false";
+  // Public registration remains closed during the verified-account pilot.
+  return process.env.NODE_ENV !== "production" && !isPrivateOwnerMode() && process.env.VANESSA_ALLOW_SIGNUP === "true";
 }
 
-export function isWorkspaceUserAllowed(user: { email?: string | null }): boolean {
-  return isPrivateOwnerMode() || user.email?.trim().toLowerCase() !== LEGACY_OWNER_EMAIL;
+export function isWorkspaceUserAllowed(user: { email?: string | null; email_confirmed_at?: string | null }): boolean {
+  return isPrivateOwnerMode() || (Boolean(user.email && user.email_confirmed_at) && user.email?.trim().toLowerCase() !== LEGACY_OWNER_EMAIL);
 }
 
 /** Only the operator-configured origin (or trusted HTTPS deployment origin) may receive authentication callbacks. */

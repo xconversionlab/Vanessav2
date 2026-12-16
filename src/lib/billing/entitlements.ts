@@ -6,6 +6,7 @@ import {
   PLAN_ORDER,
   currentMonthBounds,
   hasFeature,
+  isPilotPausedFeature,
   normalizeFeatureMap,
   normalizePlanId,
   resolveEffectiveEntitlements,
@@ -243,6 +244,7 @@ export async function requireFeatureEntitlement(
     return { allowed: true, entitlements };
   }
   const def = FEATURE_DEFINITIONS[feature];
+  if (isPilotPausedFeature(feature)) return { allowed: false, entitlements, requiredPlan: def.minimumPlan, error: `${def.label} is temporarily paused during the private pilot; changing plans will not unlock it.` };
   const minLabel = DEFAULT_PLANS[def.minimumPlan].name;
   return {
     allowed: false,

@@ -131,12 +131,12 @@ describe("Freemium SaaS plans & entitlement resolution", () => {
     expect(hasFeature(canceled, "team_collaboration")).toBe(false);
   });
 
-  it("keeps paid checkout inactive unless a real payment gateway is configured", () => {
+  it("does not advertise checkout from environment flags alone", () => {
     vi.stubEnv("STRIPE_SECRET_KEY", undefined);
     vi.stubEnv("VANESSA_PAYMENT_GATEWAY_ENABLED", undefined);
     expect(isPaymentGatewayConfigured()).toBe(false);
 
     vi.stubEnv("VANESSA_PAYMENT_GATEWAY_ENABLED", "true");
-    expect(isPaymentGatewayConfigured()).toBe(true);
+    expect(isPaymentGatewayConfigured()).toBe(false);
   });
 });

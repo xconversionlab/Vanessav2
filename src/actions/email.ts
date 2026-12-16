@@ -14,6 +14,7 @@ import { companyIdSchema } from "@/lib/validators/company";
 import { sanitizeEmailHtml } from "@/lib/email/sanitize";
 import { extractVariables, substituteVariables, validateTemplateVariables } from "@/lib/email/variables";
 import { resolveVariableValues } from "@/lib/email/resolve-variables";
+import { isPilotPausedFeature } from "@/lib/billing/plans";
 import { processEmailQueue } from "@/lib/email/queue";
 import { executeAgent } from "@/lib/ai/agent";
 import { buildEmailComposerPrompt } from "@/lib/ai/prompts/email-composer";
@@ -339,6 +340,7 @@ export async function approveAndQueueEmail(
   emailId: string,
   scheduledAt?: string | null
 ): Promise<ActionResult<Email>> {
+  if (isPilotPausedFeature("email_automation")) return fail("Outbound delivery is paused during the private pilot. You can still save and edit drafts.", "FORBIDDEN");
   const parsedId = emailIdSchema.safeParse(emailId);
   if (!parsedId.success) {
     return fail("Invalid email id", "VALIDATION_ERROR");
@@ -472,6 +474,7 @@ export async function cancelQueuedEmail(emailId: string): Promise<ActionResult<n
 // ── Queue processing (invoked by cron or manually) ──────────────────
 
 export async function runEmailQueue(): Promise<ActionResult<ProcessQueueResult>> {
+  if (isPilotPausedFeature("email_automation")) return fail("Outbound delivery is temporarily paused.", "FORBIDDEN");
   const auth = await requireAuthenticatedUser();
   if (!auth) {
     return fail("Workspace session unavailable", "UNAUTHORIZED");

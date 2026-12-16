@@ -68,7 +68,7 @@ describe("middleware updateSession — direct-to-dashboard single-user flow", ()
     const { updateSession } = await import("./middleware");
     mockGetUser.mockResolvedValue({ data: { user: { id: "owner", email: "owner@vanessa.local" } } });
     expect((await updateSession(new NextRequest("http://localhost:3000/dashboard"))).status).toBe(307);
-    mockGetUser.mockResolvedValue({ data: { user: { id: "person", email: "person@example.com" } } });
+    mockGetUser.mockResolvedValue({ data: { user: { id: "person", email: "person@example.com", email_confirmed_at: "2026-01-01" } } });
     expect((await updateSession(new NextRequest("http://localhost:3000/dashboard"))).status).toBe(200);
     expect(mockMintOwnerSession).not.toHaveBeenCalled();
   });
