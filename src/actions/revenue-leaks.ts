@@ -3,128 +3,161 @@
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { fail, ok, type ActionResult } from "@/lib/utils/errors";
 import { RESCUE_THRESHOLD_DAYS } from "@/lib/sales/signals";
+import {
+  calendarDate,
+  rankNextActions,
+  weightedOpenForecast,
+  type CurrencyForecast,
+  type NextBestAction,
+} from "@/lib/revenue/priorities";
 
-export interface NextBestAction {
-  id: string;
-  priority: number; // 1 = highest
-  type: "overdue_followup" | "stale_opportunity" | "open_promise" | "meeting_prep" | "data_health";
-  title: string;
-  reason: string;
-  entityType: "company" | "contact" | "deal" | "meeting" | "action_item" | "promise";
-  entityId: string;
-  href: string;
-  daysOverdue?: number;
-}
+export type { NextBestAction };
 
 export interface RevenueLeakSummary {
   totalLeaks: number;
-  estimatedImpact: string; // honest description, no fabricated numbers
+  summary: string;
   actions: NextBestAction[];
-  dataHealthIssues: number;
+  forecast: CurrencyForecast[];
+  forecastNote: string;
 }
 
-/** Deterministic, no-AI Revenue Leak Detector + Next Best Action Engine.
- * Prioritizes real overdue work, stale stages, and open commitments.
- * Never invents revenue figures.
- */
+const SAMPLE = 80;
+
+/** Saved records only. Overdue means the due date is before today in UTC. */
 export async function getRevenueLeaks(): Promise<ActionResult<RevenueLeakSummary>> {
   const auth = await requireAuthenticatedUser();
   if (!auth) return fail("Workspace session unavailable", "UNAUTHORIZED");
   const { supabase, user } = auth;
   const now = new Date();
+  const today = calendarDate(now);
   const cutoff = new Date(now.getTime() - RESCUE_THRESHOLD_DAYS * 86_400_000).toISOString();
 
-  const actions: NextBestAction[] = [];
+  const [followUps, promises, companies, staleDeals, lateDeals, openDeals] = await Promise.all([
+    supabase
+      .from("action_items")
+      .select("id,title,due_date,company_id,deal_id")
+      .eq("user_id", user.id)
+      .in("status", ["pending", "overdue"])
+      .not("due_date", "is", null)
+      .lt("due_date", today)
+      .order("due_date", { ascending: true })
+      .limit(SAMPLE),
+    supabase
+      .from("promises")
+      .select("id,text,due_date,company_id,deal_id")
+      .eq("user_id", user.id)
+      .eq("status", "outstanding")
+      .not("due_date", "is", null)
+      .lt("due_date", today)
+      .order("due_date", { ascending: true })
+      .limit(SAMPLE),
+    supabase
+      .from("companies")
+      .select("id,name,lead_stage,stage_changed_at")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .in("lead_stage", ["engaged", "qualified", "proposal_sent", "negotiating"])
+      .lte("stage_changed_at", cutoff)
+      .order("stage_changed_at", { ascending: true })
+      .limit(SAMPLE),
+    supabase
+      .from("deals")
+      .select("id,title,amount,currency,probability,stage_changed_at,expected_close_date")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .eq("status", "open")
+      .lte("stage_changed_at", cutoff)
+      .order("stage_changed_at", { ascending: true })
+      .limit(SAMPLE),
+    supabase
+      .from("deals")
+      .select("id,title,amount,currency,probability,stage_changed_at,expected_close_date")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .eq("status", "open")
+      .not("expected_close_date", "is", null)
+      .lt("expected_close_date", today)
+      .order("expected_close_date", { ascending: true })
+      .limit(SAMPLE),
+    supabase
+      .from("deals")
+      .select("amount,currency,probability")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .eq("status", "open")
+      .limit(200),
+  ]);
 
-  // 1. Overdue action items / follow-ups
-  const { data: overdueItems } = await supabase
-    .from("action_items")
-    .select("id,title,due_date,company_id,contact_id,deal_id,status")
-    .eq("user_id", user.id)
-    .in("status", ["pending", "overdue"])
-    .lt("due_date", now.toISOString())
-    .order("due_date", { ascending: true })
-    .limit(15);
+  const failed = [followUps, promises, companies, staleDeals, lateDeals, openDeals].find((r) => r.error);
+  if (failed?.error) return fail("Revenue signals are temporarily unavailable", "DATABASE_ERROR");
 
-  for (const item of overdueItems ?? []) {
-    const days = item.due_date
-      ? Math.max(0, Math.floor((now.getTime() - new Date(item.due_date).getTime()) / 86_400_000))
-      : 0;
-    actions.push({
-      id: `action-${item.id}`,
-      priority: 1,
-      type: "overdue_followup",
-      title: item.title || "Overdue follow-up",
-      reason: `Follow-up is ${days} day${days === 1 ? "" : "s"} overdue. Completing it protects pipeline momentum.`,
-      entityType: item.deal_id ? "deal" : item.company_id ? "company" : "action_item",
-      entityId: item.deal_id || item.company_id || item.id,
-      href: item.deal_id ? `/deals/${item.deal_id}` : item.company_id ? `/companies/${item.company_id}` : "/activities",
-      daysOverdue: days,
+  const dealMap = new Map<string, {
+    id: string;
+    title: string;
+    amount: number;
+    currency: string;
+    probability: number;
+    stageChangedAt: string | null;
+    expectedCloseDate: string | null;
+  }>();
+  for (const row of [...(staleDeals.data ?? []), ...(lateDeals.data ?? [])]) {
+    dealMap.set(row.id, {
+      id: row.id,
+      title: row.title,
+      amount: Number(row.amount) || 0,
+      currency: row.currency,
+      probability: Number(row.probability) || 0,
+      stageChangedAt: row.stage_changed_at,
+      expectedCloseDate: row.expected_close_date,
     });
   }
 
-  // 2. Stale opportunities (companies in advanced stages with old stage_changed_at)
-  const { data: staleCompanies } = await supabase
-    .from("companies")
-    .select("id,name,lead_stage,stage_changed_at")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .in("lead_stage", ["engaged", "qualified", "proposal_sent", "negotiating"])
-    .lte("stage_changed_at", cutoff)
-    .order("stage_changed_at", { ascending: true })
-    .limit(10);
+  const actions = rankNextActions(
+    {
+      followUps: (followUps.data ?? []).map((row) => ({
+        id: row.id,
+        title: row.title,
+        dueDate: row.due_date,
+        companyId: row.company_id,
+        dealId: row.deal_id,
+      })),
+      promises: (promises.data ?? []).map((row) => ({
+        id: row.id,
+        text: row.text,
+        dueDate: row.due_date,
+        companyId: row.company_id,
+        dealId: row.deal_id,
+      })),
+      companies: (companies.data ?? []).map((row) => ({
+        id: row.id,
+        name: row.name,
+        stage: row.lead_stage,
+        stageChangedAt: row.stage_changed_at,
+      })),
+      deals: [...dealMap.values()],
+    },
+    today,
+  );
 
-  for (const c of staleCompanies ?? []) {
-    const days = c.stage_changed_at
-      ? Math.floor((now.getTime() - new Date(c.stage_changed_at).getTime()) / 86_400_000)
-      : RESCUE_THRESHOLD_DAYS;
-    actions.push({
-      id: `stale-${c.id}`,
-      priority: 2,
-      type: "stale_opportunity",
-      title: `${c.name} stuck in ${c.lead_stage}`,
-      reason: `No stage movement for ${days} days. Risk of silent loss.`,
-      entityType: "company",
-      entityId: c.id,
-      href: `/companies/${c.id}`,
-      daysOverdue: days,
-    });
-  }
+  const forecast = weightedOpenForecast(
+    (openDeals.data ?? []).map((row) => ({
+      amount: Number(row.amount) || 0,
+      currency: row.currency,
+      probability: Number(row.probability) || 0,
+    })),
+  );
 
-  // 3. Open promises past due
-  const { data: openPromises } = await supabase
-    .from("promises")
-    .select("id,text,due_date,status,company_id")
-    .eq("user_id", user.id)
-    .eq("status", "open")
-    .lt("due_date", now.toISOString())
-    .order("due_date", { ascending: true })
-    .limit(8);
-
-  for (const p of openPromises ?? []) {
-    actions.push({
-      id: `promise-${p.id}`,
-      priority: 2,
-      type: "open_promise",
-      title: "Open commitment overdue",
-      reason: p.text?.slice(0, 120) || "A commitment you or the customer made is past due.",
-      entityType: "promise",
-      entityId: p.id,
-      href: p.company_id ? `/companies/${p.company_id}` : "/activities?tab=promises",
-    });
-  }
-
-  // Sort by priority then days
-  actions.sort((a, b) => a.priority - b.priority || (b.daysOverdue ?? 0) - (a.daysOverdue ?? 0));
-
-  const summary: RevenueLeakSummary = {
+  return ok({
     totalLeaks: actions.length,
-    estimatedImpact: actions.length === 0
-      ? "No detectable revenue leaks based on overdue follow-ups, stale stages, or open promises."
-      : `${actions.length} high-priority items that can be addressed to protect and accelerate revenue.`,
-    actions: actions.slice(0, 12),
-    dataHealthIssues: 0, // placeholder; extend later
-  };
-
-  return ok(summary);
+    summary:
+      actions.length === 0
+        ? "No overdue follow-ups, past-due commitments, or stale open stages in the current sample."
+        : `${actions.length} saved records need a decision. Each reason comes from a date already stored on the record.`,
+    actions: actions.slice(0, 20),
+    forecast,
+    forecastNote:
+      forecast.length === 0
+        ? "No open deals to weight."
+        : "Weighted total is open amount × the probability saved on each deal. Currencies are not converted.",
+  });
 }

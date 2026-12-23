@@ -28,6 +28,8 @@ import {
   BriefcaseBusiness,
   Wand2,
   UserCog,
+  Radar,
+  ShieldAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type { FeatureKey, WorkspaceEntitlements } from "@/lib/billing/plans";
@@ -45,6 +47,8 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Command",
     items: [
       { href: "/dashboard", label: "Command Center", icon: LayoutDashboard },
+      { href: "/revenue", label: "Revenue leaks", icon: Radar },
+      { href: "/health", label: "Data health", icon: ShieldAlert },
       {
         href: "/intelligence",
         label: "Intelligence Hub",

@@ -27,19 +27,23 @@ import {
   BriefcaseBusiness,
   Wand2,
   UserCog,
+  Radar,
+  ShieldAlert,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
 const NAV = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/revenue", label: "Leaks", icon: Radar },
   { href: "/deals", label: "Deals", icon: Kanban },
   { href: "/activities", label: "Tasks", icon: CalendarClock },
-  { href: "/process", label: "Process", icon: FileText },
 ] as const;
 
 const MORE = [
+  { href: "/process", label: "Process", icon: FileText },
   { href: "/intelligence", label: "Intelligence Hub", icon: Wand2 },
+  { href: "/health", label: "Data health", icon: ShieldAlert },
   { href: "/pipelines", label: "Pipelines", icon: GitBranch },
   { href: "/customers", label: "Customers (B2C)", icon: UserCheck },
   { href: "/companies", label: "Companies", icon: Building2 },
