@@ -63,6 +63,10 @@ describe("Freemium SaaS plans & entitlement resolution", () => {
     expect(minimumPlanForFeature("email_automation", Object.values(DEFAULT_PLANS)).id).toBe("team");
     expect(minimumPlanForFeature("team_collaboration", Object.values(DEFAULT_PLANS)).id).toBe("team");
     expect(minimumPlanForFeature("admin_controls", Object.values(DEFAULT_PLANS)).id).toBe("scale");
+    expect(minimumPlanForFeature("commercial_proposals", Object.values(DEFAULT_PLANS)).id).toBe("studio");
+    expect(minimumPlanForFeature("retention_intelligence", Object.values(DEFAULT_PLANS)).id).toBe("studio");
+    expect(minimumPlanForFeature("revenue_forecasting", Object.values(DEFAULT_PLANS)).id).toBe("studio");
+    expect(minimumPlanForFeature("workflow_automation", Object.values(DEFAULT_PLANS)).id).toBe("team");
   });
 
   it("resets AI usage automatically when the billing period rolls over", () => {
