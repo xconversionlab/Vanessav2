@@ -42,10 +42,10 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
         <table className="w-full min-w-[32rem] text-left text-sm">
           <thead className="bg-background text-xs uppercase tracking-wider text-text-secondary">
             <tr>
-              <th className="px-3 py-2">Description</th>
-              <th className="px-3 py-2">Qty</th>
-              <th className="px-3 py-2">Unit</th>
-              <th className="px-3 py-2">Amount</th>
+              <th scope="col" className="px-3 py-2">Description</th>
+              <th scope="col" className="px-3 py-2">Qty</th>
+              <th scope="col" className="px-3 py-2">Unit</th>
+              <th scope="col" className="px-3 py-2">Amount</th>
             </tr>
           </thead>
           <tbody>

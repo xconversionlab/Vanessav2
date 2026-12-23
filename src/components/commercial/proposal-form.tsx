@@ -63,6 +63,7 @@ export function ProposalForm({
         router.refresh();
       }}
     >
+      {dealId && <p className="text-sm text-text-secondary">This quotation will be saved on the deal you opened.</p>}
       <label className="block text-sm">
         <span className="mb-1 block font-medium">Title</span>
         <Input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={160} />
@@ -154,7 +155,8 @@ export function ProposalForm({
       <button
         type="submit"
         disabled={pending}
-        className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        aria-busy={pending}
+        className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:opacity-60"
       >
         {pending ? "Saving…" : "Save draft"}
       </button>

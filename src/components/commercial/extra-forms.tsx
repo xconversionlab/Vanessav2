@@ -18,9 +18,18 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const selectClass = "h-10 w-full rounded-[8px] border border-border bg-surface px-3 text-sm";
+const selectClass =
+  "h-10 w-full rounded-[8px] border border-border bg-surface px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary";
 
-export function RoomForm({ dealId, defaultTitle }: { dealId?: string; defaultTitle?: string }) {
+export function RoomForm({
+  dealId,
+  defaultTitle,
+  deals = [],
+}: {
+  dealId?: string;
+  defaultTitle?: string;
+  deals?: { id: string; title: string }[];
+}) {
   const router = useRouter();
   const [title, setTitle] = useState(defaultTitle ?? "");
   const [intro, setIntro] = useState("");
@@ -43,9 +52,19 @@ export function RoomForm({ dealId, defaultTitle }: { dealId?: string; defaultTit
         router.push(`/rooms/${result.data.id}`);
       }}
     >
-      {!dealId && (
-        <Field label="Deal id">
-          <Input value={deal} onChange={(event) => setDeal(event.target.value)} required />
+      {!dealId && deals.length === 0 && (
+        <p className="text-sm text-text-secondary">
+          A room has to belong to a deal. Create one first, then come back. There is no sample deal.
+        </p>
+      )}
+      {!dealId && deals.length > 0 && (
+        <Field label="Deal">
+          <select className={selectClass} value={deal} onChange={(event) => setDeal(event.target.value)} required>
+            <option value="">Choose a deal</option>
+            {deals.map((item) => (
+              <option key={item.id} value={item.id}>{item.title}</option>
+            ))}
+          </select>
         </Field>
       )}
       <Field label="Room title">
@@ -55,7 +74,12 @@ export function RoomForm({ dealId, defaultTitle }: { dealId?: string; defaultTit
         <textarea className="min-h-24 w-full rounded-[8px] border border-border bg-surface px-3 py-2 text-sm" value={intro} onChange={(event) => setIntro(event.target.value)} />
       </Field>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <button disabled={pending} className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+      <button
+        type="submit"
+        disabled={pending || (!dealId && deals.length === 0)}
+        aria-busy={pending}
+        className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:opacity-60"
+      >
         {pending ? "Creating…" : "Create room"}
       </button>
     </form>

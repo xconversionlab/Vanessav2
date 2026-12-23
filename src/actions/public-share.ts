@@ -69,6 +69,10 @@ async function allowPublicAttempt(token: string): Promise<string | null> {
   const now = Date.now();
   const key = tokenHash(token);
   const decision = consumeRateLimit(attemptBuckets.get(key) ?? [], now);
+  if (attemptBuckets.size > 2000) {
+    const oldest = attemptBuckets.keys().next().value;
+    if (oldest) attemptBuckets.delete(oldest);
+  }
   attemptBuckets.set(key, decision.stamps);
   if (!decision.allowed) {
     return `Too many attempts. Try this link again in ${decision.retryAfterSec} seconds.`;

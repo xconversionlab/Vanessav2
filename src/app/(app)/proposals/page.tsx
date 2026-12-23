@@ -20,7 +20,7 @@ export default async function ProposalsPage() {
             Totals come from the lines you save. A client acceptance updates the next step on the linked deal. It does not mark the deal won.
           </p>
         </div>
-        <Link href="/proposals/new" className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white">
+        <Link href="/proposals/new" className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary">
           New quotation
         </Link>
       </div>
@@ -28,7 +28,9 @@ export default async function ProposalsPage() {
         <p role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm text-danger">{result.error}</p>
       )}
       {result.success && result.data.length === 0 && (
-        <p className="py-8 text-center text-sm text-text-secondary">No quotations yet.</p>
+        <p className="py-8 text-sm text-text-secondary">
+          No quotations yet. Open a deal and add one from there, or start a quotation that is not tied to a deal.
+        </p>
       )}
       <div className="space-y-3">
         {result.success &&

@@ -1,4 +1,4 @@
-import { asDate, asNumber, asRow, asRows, commercialFrom, isMissingColumn, isMissingRelation, isUniqueViolation } from "@/lib/commercial/db";
+import { asDate, asNumber, asRow, asRows, commercialFrom, isMissingColumn, isUniqueViolation } from "@/lib/commercial/db";
 import {
   matchWorkflow,
   type WorkflowActionKind,
@@ -76,23 +76,16 @@ async function applyMatch(
   }
 
   const reserved = await insertRun(supabase, userId, workflow.id, match, meta, {
-    status: "completed",
+    status: "failed",
     summary: match.detail,
     attempts: 1,
   });
   if (reserved === "duplicate") return "skipped";
   if (reserved !== "ok") return "failed";
   const actionItemId = await createWorkflowTask(supabase, userId, workflow.trigger_kind, match, meta.today);
-  if (!actionItemId) {
-    await markFailed(supabase, userId, workflow.id, match.dedupeKey, 1, "Couldn't create the task.");
-    return "failed";
-  }
-  await commercialFrom(supabase, "workflow_runs")
-    .update({ action_item_id: actionItemId })
-    .eq("workflow_id", workflow.id)
-    .eq("dedupe_key", match.dedupeKey)
-    .eq("user_id", userId);
-  return "created";
+  if (!actionItemId) return "failed";
+  const promoted = await promoteRun(supabase, userId, workflow.id, match.dedupeKey, actionItemId);
+  return promoted ? "created" : "failed";
 }
 
 async function retryFailed(
@@ -208,31 +201,34 @@ async function insertRun(
   return "ok";
 }
 
-async function markFailed(
+async function promoteRun(
   supabase: unknown,
   userId: string,
   workflowId: string,
   dedupeKey: string,
-  attempts: number,
-  message: string
-) {
-  const updated = await commercialFrom(supabase, "workflow_runs")
-    .update({
-      status: "failed",
-      attempt_count: attempts,
-      error_message: message,
-      decided_at: new Date().toISOString(),
-    })
+  actionItemId: string
+): Promise<boolean> {
+  const patch = {
+    status: "completed",
+    action_item_id: actionItemId,
+    error_message: null,
+    decided_at: new Date().toISOString(),
+  };
+  let updated = await commercialFrom(supabase, "workflow_runs")
+    .update(patch)
     .eq("workflow_id", workflowId)
     .eq("dedupe_key", dedupeKey)
-    .eq("user_id", userId);
-  if (updated.error && (isMissingColumn(updated.error) || isMissingRelation(updated.error))) {
-    await commercialFrom(supabase, "workflow_runs")
-      .delete()
+    .eq("user_id", userId)
+    .eq("status", "failed");
+  if (updated.error && isMissingColumn(updated.error)) {
+    updated = await commercialFrom(supabase, "workflow_runs")
+      .update({ status: "completed", action_item_id: actionItemId, decided_at: patch.decided_at })
       .eq("workflow_id", workflowId)
       .eq("dedupe_key", dedupeKey)
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .eq("status", "failed");
   }
+  return !updated.error;
 }
 
 async function updateRun(supabase: unknown, userId: string, id: string, patch: Record<string, unknown>): Promise<boolean> {

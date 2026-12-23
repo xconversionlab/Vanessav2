@@ -29,24 +29,26 @@ export function ShareResponseForm({ token }: { token: string }) {
 
   return (
     <div className="space-y-3">
-      <label className="block text-sm">
+      <label className="block text-sm" htmlFor="client-name">
         <span className="mb-1 block font-medium">Your name (optional)</span>
-        <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} />
+        <Input id="client-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} autoComplete="name" />
       </label>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
           disabled={pending !== null}
+          aria-busy={pending === "accept"}
           onClick={() => respond("accept")}
-          className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:opacity-60"
         >
           {pending === "accept" ? "Saving…" : "Accept quotation"}
         </button>
         <button
           type="button"
           disabled={pending !== null}
+          aria-busy={pending === "decline"}
           onClick={() => respond("decline")}
-          className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium disabled:opacity-60"
+          className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:opacity-60"
         >
           {pending === "decline" ? "Saving…" : "Decline"}
         </button>

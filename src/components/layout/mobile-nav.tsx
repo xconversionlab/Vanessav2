@@ -93,8 +93,9 @@ export function MobileNav({ isFounder = false }: { isFounder?: boolean }) {
           <div className="mb-3 flex items-center justify-between">
             <span className="font-semibold">All CRM Modules</span>
             <button
+              type="button"
               onClick={() => setOpen(false)}
-              className="rounded-xl border border-border p-2"
+              className="rounded-xl border border-border p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
               aria-label="Close navigation"
             >
               <X size={18} />

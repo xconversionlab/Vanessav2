@@ -22,7 +22,11 @@ export default async function RoomsPage() {
         <Link href="/rooms/new" className="rounded-xl bg-accent-primary px-4 py-2 text-sm font-semibold text-white">New room</Link>
       </div>
       {!result.success && <p role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm text-danger">{result.error}</p>}
-      {result.success && result.data.length === 0 && <p className="py-8 text-center text-sm text-text-secondary">No deal rooms yet.</p>}
+      {result.success && result.data.length === 0 && (
+        <p className="py-8 text-sm text-text-secondary">
+          No deal rooms yet. Create one from a deal so the client link is tied to a real opportunity.
+        </p>
+      )}
       <div className="space-y-3">
         {result.success && result.data.map((room) => (
           <Link key={room.id} href={`/rooms/${room.id}`} className="block rounded-xl border border-border bg-surface p-4 hover:border-accent-primary">

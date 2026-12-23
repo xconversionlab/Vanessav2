@@ -175,6 +175,7 @@ export function buildProposalPdf(quote: PdfQuote): Uint8Array {
       top += 12;
     });
     top += 6;
+    page.cmds.push(`0.82 0.84 0.88 RG\n0.4 w\n${MARGIN} ${(PAGE_H - top).toFixed(2)} m ${(PAGE_W - MARGIN).toFixed(2)} ${(PAGE_H - top).toFixed(2)} l S\n`);
   }
 
   top += 8;

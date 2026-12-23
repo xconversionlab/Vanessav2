@@ -16,14 +16,15 @@ export default async function NewProposalPage({
   const gate = await pageFeature("commercial_proposals");
   if (!gate.allowed) return <LockedFeatureCard feature="commercial_proposals" currentPlanName={gate.planName} />;
   const { deal } = await searchParams;
+  const dealId = deal && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deal) ? deal : undefined;
   let title: string | undefined;
   let currency: string | undefined;
-  if (deal) {
+  if (dealId) {
     const auth = await requireAuthenticatedUser();
     if (auth) {
       const row = await commercialFrom(auth.supabase, "deals")
         .select("title,currency")
-        .eq("id", deal)
+        .eq("id", dealId)
         .eq("user_id", auth.user.id)
         .maybeSingle();
       const data = asRow<Record<string, unknown>>(row.data);
@@ -38,7 +39,7 @@ export default async function NewProposalPage({
       <p className="mt-2 mb-6 text-sm text-text-secondary">
         Prices use up to two decimal places and are stored in cents. Tax is calculated after the discount.
       </p>
-      <ProposalForm dealId={deal} defaultTitle={title} defaultCurrency={currency} />
+      <ProposalForm dealId={dealId} defaultTitle={title} defaultCurrency={currency} />
     </div>
   );
 }

@@ -48,8 +48,8 @@ export function BusyButton({
       onClick={onClick}
       className={
         tone === "primary"
-          ? "rounded-xl bg-accent-primary px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
-          : "rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium disabled:opacity-60"
+          ? "rounded-xl bg-accent-primary px-3 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:opacity-60"
+          : "rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:opacity-60"
       }
     >
       {pending ? pendingLabel : label}
