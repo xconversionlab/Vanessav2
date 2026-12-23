@@ -226,13 +226,14 @@ export function findDataHealthIssues(companies: HealthCompany[], contacts: Healt
     byName.set(key, group);
   }
   for (const group of byName.values()) {
-    if (group.length < 2) continue;
+    const first = group[0];
+    if (!first || group.length < 2) continue;
     issues.push({
-      id: `dup-company-${group[0].id}`,
+      id: `dup-company-${first.id}`,
       kind: "duplicate_company",
-      title: group[0].name,
+      title: first.name,
       detail: `${group.length} active companies share this name. Review them before merging — nothing is deleted automatically.`,
-      href: `/companies/${group[0].id}`,
+      href: `/companies/${first.id}`,
     });
   }
 
@@ -257,13 +258,14 @@ export function findDataHealthIssues(companies: HealthCompany[], contacts: Healt
     byEmail.set(email, group);
   }
   for (const [email, group] of byEmail) {
-    if (group.length < 2) continue;
+    const first = group[0];
+    if (!first || group.length < 2) continue;
     issues.push({
-      id: `dup-email-${group[0].id}`,
+      id: `dup-email-${first.id}`,
       kind: "duplicate_email",
       title: email,
       detail: `${group.length} contacts use this email (${group.map((c) => c.name).join(", ")}). Review before any merge.`,
-      href: `/contacts/${group[0].id}`,
+      href: `/contacts/${first.id}`,
     });
   }
 
