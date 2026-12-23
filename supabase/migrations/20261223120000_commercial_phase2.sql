@@ -205,6 +205,43 @@ ALTER TABLE public.workflows FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.workflow_runs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.workflow_runs FORCE ROW LEVEL SECURITY;
 
+-- A direct subquery on proposals from its own WITH CHECK policy recursively
+-- invokes RLS, even when revision_of is null. Scope the lookup to the caller.
+CREATE OR REPLACE FUNCTION vanessa_private.owns_commercial_proposal(p_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT EXISTS (SELECT 1 FROM public.proposals p WHERE p.id = p_id AND p.user_id = auth.uid());
+$$;
+REVOKE ALL ON FUNCTION vanessa_private.owns_commercial_proposal(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION vanessa_private.owns_commercial_proposal(uuid) TO authenticated;
+
+-- Mirror the commercial app's effective feature flags at the database boundary.
+-- Retain read/delete access to one's own records after downgrade; do not allow
+-- direct API clients to create or modify premium data or forge a workspace id.
+CREATE OR REPLACE FUNCTION vanessa_private.can_write_commercial(p_workspace_id uuid, p_feature text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT COALESCE((
+    SELECT CASE
+      WHEN s.status IN ('past_due', 'canceled') THEN false
+      WHEN jsonb_typeof(s.feature_overrides -> p_feature) = 'boolean'
+        THEN (s.feature_overrides ->> p_feature)::boolean
+      WHEN jsonb_typeof(sp.features -> p_feature) = 'boolean'
+        THEN (sp.features ->> p_feature)::boolean
+      ELSE CASE WHEN p_feature = 'workflow_automation' THEN s.plan_id IN ('team', 'scale')
+                WHEN p_feature IN ('commercial_proposals', 'retention_intelligence', 'revenue_forecasting')
+                  THEN s.plan_id IN ('studio', 'team', 'scale')
+                ELSE false END
+      END
+    FROM public.workspaces w
+    JOIN public.workspace_subscriptions s ON s.workspace_id = w.id
+    JOIN public.subscription_plans sp ON sp.id = s.plan_id
+    WHERE w.id = p_workspace_id AND w.owner_user_id = auth.uid()
+  ), false);
+$$;
+REVOKE ALL ON FUNCTION vanessa_private.can_write_commercial(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION vanessa_private.can_write_commercial(uuid, text) TO authenticated;
+
 DROP POLICY IF EXISTS "Users see own proposals" ON public.proposals;
 CREATE POLICY "Users see own proposals" ON public.proposals FOR ALL TO authenticated
   USING (auth.uid() = user_id)
@@ -213,7 +250,7 @@ CREATE POLICY "Users see own proposals" ON public.proposals FOR ALL TO authentic
     AND (deal_id IS NULL OR EXISTS (SELECT 1 FROM public.deals ref WHERE ref.id = deal_id AND ref.user_id = auth.uid()))
     AND (company_id IS NULL OR EXISTS (SELECT 1 FROM public.companies ref WHERE ref.id = company_id AND ref.user_id = auth.uid()))
     AND (contact_id IS NULL OR EXISTS (SELECT 1 FROM public.contacts ref WHERE ref.id = contact_id AND ref.user_id = auth.uid()))
-    AND (revision_of IS NULL OR EXISTS (SELECT 1 FROM public.proposals ref WHERE ref.id = revision_of AND ref.user_id = auth.uid()))
+    AND (revision_of IS NULL OR vanessa_private.owns_commercial_proposal(revision_of))
   );
 
 DROP POLICY IF EXISTS "Users see own proposal_lines" ON public.proposal_lines;
@@ -272,3 +309,88 @@ CREATE POLICY "Users see own workflow_runs" ON public.workflow_runs FOR ALL TO a
 
 REVOKE ALL ON public.proposals, public.proposal_lines, public.deal_rooms, public.deal_room_items, public.customer_commitments, public.sales_targets, public.workflows, public.workflow_runs FROM PUBLIC, anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.proposals, public.proposal_lines, public.deal_rooms, public.deal_room_items, public.customer_commitments, public.sales_targets, public.workflows, public.workflow_runs TO authenticated, service_role;
+
+-- Restrictive checks compose with ownership and relationship policies above.
+DO $$
+DECLARE
+  entry record;
+BEGIN
+  FOR entry IN SELECT * FROM (VALUES
+    ('proposals','commercial_proposals'), ('proposal_lines','commercial_proposals'),
+    ('deal_rooms','commercial_proposals'), ('deal_room_items','commercial_proposals'),
+    ('customer_commitments','retention_intelligence'), ('sales_targets','revenue_forecasting'),
+    ('workflows','workflow_automation'), ('workflow_runs','workflow_automation')
+  ) AS features(tbl, feature)
+  LOOP
+    EXECUTE format('DROP POLICY IF EXISTS commercial_write_entitlement ON public.%I', entry.tbl);
+    EXECUTE format(
+      'CREATE POLICY commercial_write_entitlement ON public.%I AS RESTRICTIVE FOR ALL TO authenticated USING (true) WITH CHECK (vanessa_private.can_write_commercial(workspace_id, %L))',
+      entry.tbl, entry.feature
+    );
+  END LOOP;
+END;
+$$;
+
+-- Client responses are recorded only through the token-validated server action.
+-- Normal authenticated writes may still send drafts, revise and revoke links.
+CREATE OR REPLACE FUNCTION vanessa_private.guard_commercial_response()
+RETURNS trigger LANGUAGE plpgsql SET search_path = ''
+AS $$
+BEGIN
+  IF current_user = 'authenticated' THEN
+    IF TG_OP = 'INSERT' THEN
+      IF NEW.status IN ('accepted', 'declined') OR NEW.accepted_at IS NOT NULL OR NEW.declined_at IS NOT NULL OR NEW.client_name IS NOT NULL THEN
+        RAISE EXCEPTION 'Client responses must use the shared quotation link' USING ERRCODE = '42501';
+      END IF;
+    ELSIF (
+      (OLD.status IN ('accepted', 'declined') OR NEW.status IN ('accepted', 'declined'))
+        AND NEW.status IS DISTINCT FROM OLD.status
+      OR NEW.accepted_at IS DISTINCT FROM OLD.accepted_at
+      OR NEW.declined_at IS DISTINCT FROM OLD.declined_at
+      OR NEW.client_name IS DISTINCT FROM OLD.client_name
+    ) THEN
+      RAISE EXCEPTION 'Client responses must use the shared quotation link' USING ERRCODE = '42501';
+    END IF;
+    IF TG_OP = 'UPDATE' AND OLD.status <> 'draft' THEN
+      IF (to_jsonb(NEW) - ARRAY['status','share_token','share_revoked_at','updated_at']) IS DISTINCT FROM
+         (to_jsonb(OLD) - ARRAY['status','share_token','share_revoked_at','updated_at'])
+         OR (NEW.status IS DISTINCT FROM OLD.status AND NOT (OLD.status = 'sent' AND NEW.status = 'superseded')) THEN
+        RAISE EXCEPTION 'Issued quotation terms are immutable; create a revision' USING ERRCODE = '42501';
+      END IF;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION vanessa_private.guard_commercial_response() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_guard_commercial_response ON public.proposals;
+CREATE TRIGGER trg_guard_commercial_response BEFORE INSERT OR UPDATE ON public.proposals
+  FOR EACH ROW EXECUTE FUNCTION vanessa_private.guard_commercial_response();
+
+CREATE OR REPLACE FUNCTION vanessa_private.guard_commercial_line()
+RETURNS trigger LANGUAGE plpgsql SET search_path = ''
+AS $$
+DECLARE parent_status text;
+BEGIN
+  IF current_user = 'authenticated' THEN
+    IF TG_OP <> 'INSERT' THEN
+      SELECT status INTO parent_status FROM public.proposals WHERE id = OLD.proposal_id;
+      IF parent_status IS NOT NULL AND parent_status <> 'draft' THEN
+        RAISE EXCEPTION 'Issued quotation lines are immutable; create a revision' USING ERRCODE = '42501';
+      END IF;
+    END IF;
+    IF TG_OP <> 'DELETE' THEN
+      SELECT status INTO parent_status FROM public.proposals WHERE id = NEW.proposal_id;
+      IF parent_status IS DISTINCT FROM 'draft' THEN
+        RAISE EXCEPTION 'Only draft quotation lines can be written' USING ERRCODE = '42501';
+      END IF;
+    END IF;
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION vanessa_private.guard_commercial_line() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_guard_commercial_line ON public.proposal_lines;
+CREATE TRIGGER trg_guard_commercial_line BEFORE INSERT OR UPDATE OR DELETE ON public.proposal_lines
+  FOR EACH ROW EXECUTE FUNCTION vanessa_private.guard_commercial_line();

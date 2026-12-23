@@ -8,6 +8,7 @@ const harness = vi.hoisted(() => {
     business_profiles: [],
   };
 
+  let beforePatch: (() => void) | null = null;
   function from(table: string) {
     const filters: [string, unknown][] = [];
     let patch: Record<string, unknown> | null = null;
@@ -23,6 +24,10 @@ const harness = vi.hoisted(() => {
         filters.push([column, value]);
         return api;
       },
+      is(column: string, value: null | boolean) {
+        filters.push([column, value]);
+        return api;
+      },
       order() {
         return api;
       },
@@ -32,7 +37,8 @@ const harness = vi.hoisted(() => {
       },
     };
     function finish(single: boolean): { data: unknown; error: null } {
-      const rows = (tables[table] ?? []).filter((row) => filters.every(([key, value]) => row[key] === value));
+      if (patch && beforePatch) { const callback = beforePatch; beforePatch = null; callback(); }
+      const rows = (tables[table] ?? []).filter((row) => filters.every(([key, value]) => value === null ? row[key] == null : row[key] === value));
       if (patch) {
         for (const row of rows) Object.assign(row, patch);
       }
@@ -41,7 +47,7 @@ const harness = vi.hoisted(() => {
     return api;
   }
 
-  return { tables, from };
+  return { tables, from, onNextPatch: (callback: () => void) => { beforePatch = callback; } };
 });
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -95,6 +101,14 @@ describe("public quotation response", () => {
     expect(result.success).toBe(false);
     expect(proposal?.status).toBe("sent");
     expect(deal?.next_step).toBe("Send quote");
+  });
+
+  it("rejects a response when the link is revoked after lookup but before update", async () => {
+    harness.onNextPatch(() => { const row = harness.tables.proposals?.[0]; if (row) row.share_revoked_at = "2026-12-23T12:00:00Z"; });
+    const { respondToSharedProposal } = await import("./public-share");
+    const result = await respondToSharedProposal({ token: TOKEN, decision: "accept", clientName: "Ada" });
+    expect(result.success).toBe(false);
+    expect(harness.tables.proposals?.[0]?.status).toBe("sent");
   });
 
   it("rejects a token that is not 64 hex characters", async () => {

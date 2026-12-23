@@ -216,13 +216,19 @@ export async function respondToSharedProposal(
     parsed.data.decision === "accept"
       ? { status: "accepted", accepted_at: now, client_name: clientName }
       : { status: "declined", declined_at: now, client_name: clientName };
-  const updated = await commercialFrom(admin, "proposals")
+  // Match the exact token and validity state again at write time so a
+  // concurrently revoked/reissued link cannot record a stale response.
+  let responseUpdate = commercialFrom(admin, "proposals")
     .update(patch)
     .eq("id", row.id)
     .eq("user_id", row.user_id)
-    .eq("status", "sent")
-    .select("id")
-    .maybeSingle();
+    .eq("share_token", parsed.data.token)
+    .is("share_revoked_at", null)
+    .eq("status", "sent");
+  responseUpdate = row.valid_until == null
+    ? responseUpdate.is("valid_until", null)
+    : responseUpdate.eq("valid_until", row.valid_until);
+  const updated = await responseUpdate.select("id").maybeSingle();
   if (updated.error || !updated.data) {
     return fail("This quotation could not be updated. It may already have been answered.", "DATABASE_ERROR");
   }

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { asDate, asNumber, asRow, asRows, commercialFrom, isMissingColumn, isUniqueViolation } from "@/lib/commercial/db";
 import {
   matchWorkflow,
@@ -82,7 +83,7 @@ async function applyMatch(
   });
   if (reserved === "duplicate") return "skipped";
   if (reserved !== "ok") return "failed";
-  const actionItemId = await createWorkflowTask(supabase, userId, workflow.trigger_kind, match, meta.today);
+  const actionItemId = await createWorkflowTask(supabase, userId, workflow.trigger_kind, match, meta.today, workflow.id);
   if (!actionItemId) return "failed";
   const promoted = await promoteRun(supabase, userId, workflow.id, match.dedupeKey, actionItemId);
   return promoted ? "created" : "failed";
@@ -112,7 +113,7 @@ async function retryFailed(
     if (!updated) return "failed";
     return status === "pending_approval" ? "pending" : "created";
   }
-  const actionItemId = await createWorkflowTask(supabase, userId, workflow.trigger_kind, match, meta.today);
+  const actionItemId = await createWorkflowTask(supabase, userId, workflow.trigger_kind, match, meta.today, workflow.id);
   if (!actionItemId) {
     await updateRun(supabase, userId, existing.id, {
       status: "failed",
@@ -249,8 +250,10 @@ export async function createWorkflowTask(
   userId: string,
   trigger: WorkflowTrigger,
   match: WorkflowMatch,
-  today: string
+  today: string,
+  workflowId: string
 ): Promise<string | null> {
+  const id = workflowTaskId(userId, workflowId, match.dedupeKey);
   let dealId = match.dealId;
   let companyId = match.companyId;
   if (match.subjectType === "deal") {
@@ -286,6 +289,7 @@ export async function createWorkflowTask(
   }
   const inserted = await commercialFrom(supabase, "action_items")
     .insert({
+      id,
       user_id: userId,
       title: match.title.slice(0, 180),
       description: `Workflow: ${match.detail}`.slice(0, 1000),
@@ -299,7 +303,26 @@ export async function createWorkflowTask(
     })
     .select("id")
     .single();
-  return inserted.data?.id ? String(inserted.data.id) : null;
+  if (inserted.data?.id) return String(inserted.data.id);
+  // Another worker (or a previous attempt that crashed before recording the
+  // run) may have already committed this task. Never create a second one.
+  if (isUniqueViolation(inserted.error)) {
+    const existing = await commercialFrom(supabase, "action_items")
+      .select("id")
+      .eq("id", id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!existing.error && existing.data?.id === id) return id;
+  }
+  return null;
+}
+
+/** Stable UUID for exactly one task per user/workflow/dedupe key. */
+export function workflowTaskId(userId: string, workflowId: string, dedupeKey: string): string {
+  const hex = createHash("sha256")
+    .update(JSON.stringify(["vanessa-workflow-task-v1", userId, workflowId, dedupeKey]))
+    .digest("hex");
+  return `${hex.slice(0,8)}-${hex.slice(8,12)}-8${hex.slice(13,16)}-a${hex.slice(17,20)}-${hex.slice(20,32)}`;
 }
 
 async function loadContext(supabase: unknown, userId: string, today: string, trigger: WorkflowTrigger) {

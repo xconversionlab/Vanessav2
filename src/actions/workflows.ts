@@ -185,7 +185,7 @@ export async function approveWorkflowRun(id: string): Promise<ActionResult<{ id:
       detail: String(run.summary ?? ""),
       dealId: run.subject_type === "deal" ? String(run.subject_id) : null,
       companyId: null,
-    }, calendar.date);
+    }, calendar.date, workflow.id);
     if (!actionItemId) return fail("Couldn't create the task.", "DATABASE_ERROR");
   }
   const updated = await commercialFrom(gate.supabase, "workflow_runs")

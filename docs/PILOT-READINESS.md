@@ -86,3 +86,11 @@ Disposable database, not production and not hosted Supabase: the phase 2 migrati
 Suitable for a supervised pilot with a handful of businesses after the two migrations are applied on a staging database, the staging cron secret is set, and one real quotation is downloaded, shared, accepted, revoked, and checked from a second account that must not see it.
 
 Not suitable as an unattended international launch. Do not merge to `main` until staging migration and a two-account check have been done by a person with database access.
+
+## Independent audit follow-up
+
+The unmerged phase-2 migration has been corrected after a complete disposable migration replay exposed recursive proposal RLS on INSERT/UPDATE. The original migration has not been applied to production. If an isolated environment already applied its previous version, recreate that disposable test database (do not manually rewrite production migration history). The corrected policy checks revision ownership via a narrowly scoped private function. Restrictive write policies check the caller's owned workspace and effective commercial entitlement. Normal authenticated writes cannot fabricate recorded client responses or modify issued quotation terms or lines; a revision is required. The public response update rechecks token, expiry value and revocation at write time.
+
+Run `npm run test:isolation` for the reproducible in-memory PGlite test of all 34 repository migrations, including the two commercial migrations. It uses a minimal Supabase auth stub and omits only pgcrypto extension creation (core gen_random_uuid is available). It never connects to a hosted database or uses real customer data. It verifies two-account isolation, cross-account revisions, plan gating and client response restrictions.
+
+Still required: hosted staging, two real signed-in accounts, full API/Auth and client-sharing end-to-end testing, and generated database type regeneration. Workflow tasks now use a deterministic ID per user/workflow/subject, so a unique-key collision recovers the existing task rather than duplicating it. The scheduler still has known capacity and concurrency limitations (e.g. an approval versus dismissal race); hosted cron and concurrency tests remain necessary. Do not market the product as production-ready or merge to main.

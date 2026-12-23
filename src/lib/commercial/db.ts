@@ -15,6 +15,7 @@ export interface Query extends PromiseLike<DbResult<unknown>> {
   update(values: unknown): Query;
   delete(): Query;
   eq(column: string, value: unknown): Query;
+  is(column: string, value: null | boolean): Query;
   in(column: string, values: readonly unknown[]): Query;
   like(column: string, pattern: string): Query;
   order(column: string, options?: { ascending?: boolean }): Query;
