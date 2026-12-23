@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { reviseProposal, sendProposal } from "@/actions/proposals";
-import { setRoomStatus } from "@/actions/deal-rooms";
+import { reviseProposal, sendProposal, setProposalClientAccess } from "@/actions/proposals";
+import { setRoomClientAccess, setRoomShareExpiry, setRoomStatus } from "@/actions/deal-rooms";
 import { updateCommitmentStatus } from "@/actions/retention";
 import { deleteTarget } from "@/actions/forecast";
 import { approveWorkflowRun, dismissWorkflowRun, runWorkflow, setWorkflowActive } from "@/actions/workflows";
@@ -44,6 +44,7 @@ export function BusyButton({
     <button
       type="button"
       disabled={pending}
+      aria-busy={pending}
       onClick={onClick}
       className={
         tone === "primary"
@@ -183,7 +184,7 @@ export function WorkflowButtons({ id, active }: { id: string; active: boolean })
             return;
           }
           setNote(
-            `Approval queue ${result.data.pending}. Completed ${result.data.created}. Already recorded ${result.data.skipped}.`
+            `Approval queue ${result.data.pending}. Completed ${result.data.created}. Already recorded ${result.data.skipped}. Failed ${result.data.failed}.`
           );
           router.refresh();
         }}
@@ -217,5 +218,89 @@ export function RunDecisionButtons({ id }: { id: string }) {
       <BusyButton label="Skip" pendingLabel="Skipping…" pending={dismiss.pending} tone="secondary" onClick={dismiss.run} />
       <InlineError error={approve.error ?? dismiss.error} />
     </div>
+  );
+}
+
+export function ClientLinkButton({
+  id,
+  enabled,
+  kind,
+}: {
+  id: string;
+  enabled: boolean;
+  kind: "proposal" | "room";
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const router = useRouter();
+  return (
+    <div className="mt-3">
+      <BusyButton
+        label={enabled ? "Turn off client link" : "Issue a new client link"}
+        pendingLabel="Saving…"
+        pending={pending}
+        tone="secondary"
+        onClick={async () => {
+          setPending(true);
+          setError(null);
+          setNote(null);
+          const result =
+            kind === "proposal"
+              ? await setProposalClientAccess(id, !enabled)
+              : await setRoomClientAccess(id, !enabled);
+          setPending(false);
+          if (!result.success) {
+            setError(result.error);
+            return;
+          }
+          setNote(
+            result.data.mode === "disabled"
+              ? "The current URL no longer opens."
+              : result.data.mode === "enabled"
+                ? "A new URL is ready. The previous one stays invalid."
+                : "The previous URL no longer works. A replacement is shown because the off switch is not in the database yet."
+          );
+          router.refresh();
+        }}
+      />
+      <InlineError error={error} />
+      {note && <p className="mt-1 text-xs text-text-secondary">{note}</p>}
+    </div>
+  );
+}
+
+export function RoomExpiryField({ id, expiresOn }: { id: string; expiresOn: string | null }) {
+  const [value, setValue] = useState(expiresOn ?? "");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  return (
+    <form
+      className="mt-3 flex flex-wrap items-end gap-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setPending(true);
+        setError(null);
+        const result = await setRoomShareExpiry(id, value);
+        setPending(false);
+        if (!result.success) setError(result.error);
+        else router.refresh();
+      }}
+    >
+      <label className="text-xs text-text-secondary">
+        Link expires on
+        <input
+          type="date"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          className="mt-1 block h-10 rounded-[8px] border border-border bg-surface px-2 text-sm text-text-primary"
+        />
+      </label>
+      <button type="submit" disabled={pending} className="rounded-xl border border-border px-3 py-2 text-sm font-medium disabled:opacity-60">
+        {pending ? "Saving…" : "Save expiry"}
+      </button>
+      <InlineError error={error} />
+    </form>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getForecast } from "@/actions/forecast";
 import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
 import { TargetForm } from "@/components/commercial/extra-forms";
@@ -16,7 +17,12 @@ export default async function ForecastPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <h1 className="font-serif text-3xl font-semibold">Forecast against target</h1>
       <p className="mt-2 max-w-2xl text-sm text-text-secondary">
-        Best case is the unweighted open amount. Expected uses the probability saved on each deal. Conservative counts that expected value only when probability is 60% or higher. Won deals in the period count in full. Other currencies and missing close dates are left out.
+        Best case is the unweighted open amount. Expected uses the probability saved on each deal. Conservative counts that expected value only when probability is 60% or higher. Won deals in the period count in full. Other currencies and missing close dates are left out. This is not a prediction and it does not convert currencies.
+      </p>
+      <p className="mt-2 text-sm">
+        <Link href="/deals" className="font-semibold text-accent-primary">Review deals</Link>
+        <span className="text-text-secondary"> · </span>
+        <Link href="/retention" className="font-semibold text-accent-primary">Renewals</Link>
       </p>
       {!result.success && <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm text-danger">{result.error}</p>}
       {result.success && result.data.length === 0 && <p className="mt-6 text-sm text-text-secondary">No targets yet.</p>}

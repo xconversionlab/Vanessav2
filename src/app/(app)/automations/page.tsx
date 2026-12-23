@@ -22,7 +22,7 @@ export default async function AutomationsPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <h1 className="font-serif text-3xl font-semibold">Workflows</h1>
       <p className="mt-2 max-w-2xl text-sm text-text-secondary">
-        Checks run when you press Run. The same record is not queued twice. Creating a task waits for approval unless you turn that off. There is no background schedule yet.
+        The daily job at 03:00 UTC evaluates active workflows once per workspace-local date, for plans that include workflows. It creates tasks or an approval queue. It does not send email. Run check does the same immediately. The same record is not queued twice. A failed task create is retried up to three times. If more than 100 workspaces are active, the rest wait for a later run.
       </p>
       {!result.success && <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm text-danger">{result.error}</p>}
       {result.success && (
@@ -46,7 +46,11 @@ export default async function AutomationsPage() {
               {result.data.runs.map((run) => (
                 <li key={run.id} className="rounded-xl border border-border p-4">
                   <p className="text-sm">{run.summary}</p>
-                  <p className="mt-1 text-xs text-text-secondary">{run.status} · {run.created_at.slice(0, 16).replace("T", " ")}</p>
+                  <p className="mt-1 text-xs text-text-secondary">
+                    {run.status} · {run.source} · attempts {run.attempt_count}
+                    {run.evaluated_on ? ` · evaluated ${run.evaluated_on}` : ""} · {run.created_at.slice(0, 16).replace("T", " ")}
+                  </p>
+                  {run.error_message && <p className="mt-1 text-xs text-danger">{run.error_message}</p>}
                   {run.status === "pending_approval" && <div className="mt-2"><RunDecisionButtons id={run.id} /></div>}
                 </li>
               ))}

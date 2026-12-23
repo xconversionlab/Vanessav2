@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getProposal } from "@/actions/proposals";
 import { buildProposalPdf } from "@/lib/commercial/pdf";
+import { calendarDateInTimeZone } from "@/lib/commercial/schedule";
 import { requireAuthenticatedUser } from "@/lib/auth/require-user";
 import { commercialFrom, asRow } from "@/lib/commercial/db";
 
@@ -12,13 +13,22 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   }
   const auth = await requireAuthenticatedUser();
   let sellerName = "Quotation";
+  let country: string | null = null;
+  let preparedOn: string | null = null;
+  let timeZone: string | null = null;
   if (auth) {
     const profile = await commercialFrom(auth.supabase, "business_profiles")
-      .select("business_name")
+      .select("business_name,default_country,timezone")
       .eq("user_id", auth.user.id)
       .maybeSingle();
-    const name = asRow<Record<string, unknown>>(profile.data)?.business_name;
+    const row = asRow<Record<string, unknown>>(profile.data);
+    const name = row?.business_name;
     if (typeof name === "string" && name.trim()) sellerName = name.trim();
+    if (typeof row?.default_country === "string" && row.default_country.trim()) country = row.default_country.trim();
+    const zone = typeof row?.timezone === "string" && row.timezone.trim() ? row.timezone.trim() : "UTC";
+    const calendar = calendarDateInTimeZone(new Date(), zone);
+    preparedOn = calendar.date;
+    timeZone = calendar.timeZone;
   }
   const { proposal, lines } = result.data;
   const bytes = buildProposalPdf({
@@ -30,6 +40,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     validUntil: proposal.valid_until,
     clientName: proposal.client_name,
     notes: proposal.notes,
+    country,
+    preparedOn,
+    timeZone,
     lines: lines.map((line) => ({
       description: line.description,
       quantity: line.quantity,
@@ -44,11 +57,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   });
   const body = new Uint8Array(bytes.byteLength);
   body.set(bytes);
+  const filename = proposal.number.replace(/[^A-Za-z0-9._-]/g, "") || "quotation";
   return new NextResponse(body, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${proposal.number}.pdf"`,
+      "Content-Disposition": `attachment; filename="${filename}.pdf"`,
       "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

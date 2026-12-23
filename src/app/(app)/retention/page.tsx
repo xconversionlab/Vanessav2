@@ -23,6 +23,11 @@ export default async function RetentionPage({
       <p className="mt-2 max-w-xl text-sm text-text-secondary">
         Dates you save, plus won customers with no open follow-on deal for 90 days. This is not a health score.
       </p>
+      <p className="mt-2 text-sm">
+        <Link href="/forecast" className="font-semibold text-accent-primary">Forecast</Link>
+        <span className="text-text-secondary"> · </span>
+        <Link href="/automations" className="font-semibold text-accent-primary">Renewal workflows</Link>
+      </p>
       {!result.success && <p role="alert" className="mt-4 rounded-xl border border-danger/30 bg-danger/5 p-4 text-sm text-danger">{result.error}</p>}
       {result.success && (
         <>

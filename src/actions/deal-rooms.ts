@@ -2,7 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { asNumber, asRow, asRows, commercialFrom, isMissingRelation } from "@/lib/commercial/db";
+import { asDate, asNumber, asRow, asRows, commercialFrom, isMissingColumn, isMissingRelation } from "@/lib/commercial/db";
 import { roomInputSchema, roomItemSchema } from "@/lib/commercial/schema";
 import { blankToNull, migrationHint, requireCommercial } from "@/lib/commercial/session";
 import { fail, ok, type ActionResult } from "@/lib/utils/errors";
@@ -13,6 +13,8 @@ export interface DealRoomRecord {
   title: string;
   status: "draft" | "shared" | "closed";
   share_token: string;
+  share_revoked_at: string | null;
+  share_expires_on: string | null;
   intro: string | null;
   created_at: string;
 }
@@ -45,6 +47,8 @@ function normalizeRoom(row: Record<string, unknown>): DealRoomRecord {
     title: String(row.title ?? ""),
     status: roomStatus(row.status),
     share_token: String(row.share_token ?? ""),
+    share_revoked_at: typeof row.share_revoked_at === "string" ? row.share_revoked_at : null,
+    share_expires_on: asDate(row.share_expires_on),
     intro: typeof row.intro === "string" ? row.intro : null,
     created_at: String(row.created_at ?? ""),
   };
@@ -204,5 +208,73 @@ export async function setRoomStatus(
   if (updated.error) return fail("Couldn't update the room.", "DATABASE_ERROR");
   revalidatePath(`/rooms/${id}`);
   revalidatePath("/rooms");
+  return ok({ id });
+}
+
+export async function setRoomClientAccess(
+  id: string,
+  enabled: boolean
+): Promise<ActionResult<{ mode: "disabled" | "enabled" | "rotated" }>> {
+  const gate = await requireCommercial("commercial_proposals");
+  if (!gate.ok) return gate.error;
+  const room = await commercialFrom(gate.supabase, "deal_rooms")
+    .select("id")
+    .eq("id", id)
+    .eq("user_id", gate.userId)
+    .maybeSingle();
+  if (room.error || !room.data) return fail("Deal room not found.", "NOT_FOUND");
+  const token = randomBytes(32).toString("hex");
+  if (!enabled) {
+    const revoked = await commercialFrom(gate.supabase, "deal_rooms")
+      .update({ share_revoked_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("user_id", gate.userId);
+    if (revoked.error && isMissingColumn(revoked.error)) {
+      const rotated = await commercialFrom(gate.supabase, "deal_rooms")
+        .update({ share_token: token })
+        .eq("id", id)
+        .eq("user_id", gate.userId);
+      if (rotated.error) return fail("Couldn't invalidate the room link.", "DATABASE_ERROR");
+      revalidatePath(`/rooms/${id}`);
+      return ok({ mode: "rotated" });
+    }
+    if (revoked.error) return fail("Couldn't turn off the room link.", "DATABASE_ERROR");
+    revalidatePath(`/rooms/${id}`);
+    return ok({ mode: "disabled" });
+  }
+  const restored = await commercialFrom(gate.supabase, "deal_rooms")
+    .update({ share_token: token, share_revoked_at: null })
+    .eq("id", id)
+    .eq("user_id", gate.userId);
+  if (restored.error && isMissingColumn(restored.error)) {
+    const rotated = await commercialFrom(gate.supabase, "deal_rooms")
+      .update({ share_token: token })
+      .eq("id", id)
+      .eq("user_id", gate.userId);
+    if (rotated.error) return fail("Couldn't issue a new room link.", "DATABASE_ERROR");
+    revalidatePath(`/rooms/${id}`);
+    return ok({ mode: "rotated" });
+  }
+  if (restored.error) return fail("Couldn't turn the room link back on.", "DATABASE_ERROR");
+  revalidatePath(`/rooms/${id}`);
+  return ok({ mode: "enabled" });
+}
+
+export async function setRoomShareExpiry(id: string, expiresOn: string): Promise<ActionResult<{ id: string }>> {
+  const gate = await requireCommercial("commercial_proposals");
+  if (!gate.ok) return gate.error;
+  const trimmed = expiresOn.trim();
+  if (trimmed && !/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return fail("Use a real expiry date or leave it blank.", "VALIDATION_ERROR");
+  }
+  const updated = await commercialFrom(gate.supabase, "deal_rooms")
+    .update({ share_expires_on: trimmed || null })
+    .eq("id", id)
+    .eq("user_id", gate.userId);
+  if (updated.error && isMissingColumn(updated.error)) {
+    return fail(migrationHint("deal room link expiry"), "DATABASE_ERROR");
+  }
+  if (updated.error) return fail("Couldn't save the room link expiry.", "DATABASE_ERROR");
+  revalidatePath(`/rooms/${id}`);
   return ok({ id });
 }

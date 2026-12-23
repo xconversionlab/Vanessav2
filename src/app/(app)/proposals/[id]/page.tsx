@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProposal } from "@/actions/proposals";
 import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
-import { ReviseProposalButton, SendProposalButton } from "@/components/commercial/record-actions";
+import { ReviseProposalButton, SendProposalButton, ClientLinkButton } from "@/components/commercial/record-actions";
 import { formatCents, shareUrl } from "@/lib/commercial/display";
 import { pageFeature } from "@/lib/commercial/session";
 
@@ -76,11 +76,24 @@ export default async function ProposalDetailPage({ params }: { params: Promise<{
       </div>
       <div className="mt-6 rounded-2xl border border-border bg-surface p-4">
         <p className="text-sm font-medium">Client link</p>
-        <p className="mt-1 break-all font-mono text-xs">{share.href}</p>
-        {!share.absolute && (
-          <p className="mt-2 text-xs text-text-secondary">Set VANESSA_APP_URL to show an absolute link. The path itself is enough on this site.</p>
+        {proposal.share_revoked_at ? (
+          <p className="mt-1 text-sm text-text-secondary">This link is off. The last URL does not open.</p>
+        ) : (
+          <>
+            <p className="mt-1 break-all font-mono text-xs">{share.href}</p>
+            {!share.absolute && (
+              <p className="mt-2 text-xs text-text-secondary">Set VANESSA_APP_URL to show an absolute link. The path itself works on this site.</p>
+            )}
+          </>
         )}
-        <p className="mt-2 text-xs text-text-secondary">The client can respond only after the quotation is marked sent, and only before the valid-until date.</p>
+        <p className="mt-2 text-xs text-text-secondary">
+          Drafts and superseded revisions are not public. A sent quotation can be accepted only before the valid-until date, using the workspace timezone. Acceptance does not mark the deal won and does not take payment.
+        </p>
+        <ClientLinkButton id={proposal.id} enabled={!proposal.share_revoked_at} kind="proposal" />
+        <p className="mt-4 text-sm">
+          <Link href="/rooms" className="font-semibold text-accent-primary">Open deal rooms</Link>
+          {proposal.deal_id ? " after the quotation is sent if the client should see more than this document." : ""}
+        </p>
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import { getRoom } from "@/actions/deal-rooms";
 import { listDealCommercial } from "@/actions/commercial-links";
 import { LockedFeatureCard } from "@/components/billing/locked-feature-card";
 import { RoomItemForm } from "@/components/commercial/extra-forms";
-import { RoomStatusButtons } from "@/components/commercial/record-actions";
+import { RoomStatusButtons, ClientLinkButton, RoomExpiryField } from "@/components/commercial/record-actions";
 import { shareUrl } from "@/lib/commercial/display";
 import { pageFeature } from "@/lib/commercial/session";
 
@@ -32,9 +32,21 @@ export default async function RoomDetailPage({ params }: { params: Promise<{ id:
       <Link href={`/deals/${room.deal_id}`} className="mt-2 inline-block text-sm font-semibold text-accent-primary">Open deal</Link>
       {room.intro && <p className="mt-4 text-sm">{room.intro}</p>}
       <div className="mt-4"><RoomStatusButtons id={room.id} status={room.status} /></div>
-      {room.status === "shared" && (
-        <p className="mt-4 break-all rounded-xl border border-border bg-surface p-3 font-mono text-xs">{share.href}</p>
+      {room.status === "shared" && !room.share_revoked_at && (
+        <div className="mt-4 rounded-xl border border-border bg-surface p-3">
+          <p className="break-all font-mono text-xs">{share.href}</p>
+          {!share.absolute && <p className="mt-2 text-xs text-text-secondary">Set VANESSA_APP_URL for an absolute link.</p>}
+          <p className="mt-2 text-xs text-text-secondary">
+            Draft quotations inside this room stay hidden. A blank expiry means the link does not expire on a date.
+            {room.share_expires_on ? ` Current expiry: ${room.share_expires_on}.` : ""}
+          </p>
+          <RoomExpiryField id={room.id} expiresOn={room.share_expires_on} />
+        </div>
       )}
+      {room.status === "shared" && room.share_revoked_at && (
+        <p className="mt-4 text-sm text-text-secondary">The client link is off.</p>
+      )}
+      {room.status === "shared" && <ClientLinkButton id={room.id} enabled={!room.share_revoked_at} kind="room" />}
       <ul className="mt-6 space-y-3">
         {items.length === 0 && <li className="text-sm text-text-secondary">Nothing has been added yet.</li>}
         {items.map((item) => (

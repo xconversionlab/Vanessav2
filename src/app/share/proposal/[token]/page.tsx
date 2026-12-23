@@ -39,7 +39,11 @@ export default async function SharedProposalPage({ params }: { params: Promise<{
       </dl>
       {quote.notes && <p className="mt-4 text-sm text-text-secondary">{quote.notes}</p>}
       <div className="mt-6">
-        {quote.canRespond ? <ShareResponseForm token={token} /> : <p className="text-sm text-text-secondary">This quotation is not open for a response.</p>}
+        {quote.canRespond ? (
+          <ShareResponseForm token={token} />
+        ) : (
+          <p className="text-sm text-text-secondary">{quote.responseNote ?? "This quotation is not open for a response."}</p>
+        )}
       </div>
     </main>
   );

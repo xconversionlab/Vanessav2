@@ -2,7 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { commercialFrom, asRow, asRows, isMissingRelation, isUniqueViolation } from "@/lib/commercial/db";
+import { commercialFrom, asRow, asRows, isMissingColumn, isMissingRelation, isUniqueViolation } from "@/lib/commercial/db";
 import {
   decimalToCents,
   lineCentsFromParts,
@@ -273,4 +273,53 @@ async function getOwned(
     .maybeSingle();
   const row = asRow<Record<string, unknown>>(proposal.data);
   return row ? normalizeProposal(row) : null;
+}
+
+export async function setProposalClientAccess(
+  id: string,
+  enabled: boolean
+): Promise<ActionResult<{ mode: "disabled" | "enabled" | "rotated" }>> {
+  const gate = await requireCommercial("commercial_proposals");
+  if (!gate.ok) return gate.error;
+  const current = await getOwned(gate.supabase, gate.userId, id);
+  if (!current) return fail("Quotation not found.", "NOT_FOUND");
+  const token = newToken();
+  if (!enabled) {
+    const revoked = await commercialFrom(gate.supabase, "proposals")
+      .update({ share_revoked_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("user_id", gate.userId);
+    if (revoked.error && isMissingColumn(revoked.error)) {
+      const rotated = await commercialFrom(gate.supabase, "proposals")
+        .update({ share_token: token })
+        .eq("id", id)
+        .eq("user_id", gate.userId);
+      if (rotated.error) return fail("Couldn't invalidate the client link.", "DATABASE_ERROR");
+      touch(current.deal_id);
+      revalidatePath(`/proposals/${id}`);
+      return ok({ mode: "rotated" });
+    }
+    if (revoked.error) return fail("Couldn't turn off the client link.", "DATABASE_ERROR");
+    touch(current.deal_id);
+    revalidatePath(`/proposals/${id}`);
+    return ok({ mode: "disabled" });
+  }
+  const restored = await commercialFrom(gate.supabase, "proposals")
+    .update({ share_token: token, share_revoked_at: null })
+    .eq("id", id)
+    .eq("user_id", gate.userId);
+  if (restored.error && isMissingColumn(restored.error)) {
+    const rotated = await commercialFrom(gate.supabase, "proposals")
+      .update({ share_token: token })
+      .eq("id", id)
+      .eq("user_id", gate.userId);
+    if (rotated.error) return fail("Couldn't issue a new client link.", "DATABASE_ERROR");
+    touch(current.deal_id);
+    revalidatePath(`/proposals/${id}`);
+    return ok({ mode: "rotated" });
+  }
+  if (restored.error) return fail("Couldn't turn the client link back on.", "DATABASE_ERROR");
+  touch(current.deal_id);
+  revalidatePath(`/proposals/${id}`);
+  return ok({ mode: "enabled" });
 }

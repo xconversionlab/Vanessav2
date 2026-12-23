@@ -22,6 +22,7 @@ export interface ProposalRecord {
   valid_until: string | null;
   notes: string | null;
   share_token: string;
+  share_revoked_at: string | null;
   sent_at: string | null;
   accepted_at: string | null;
   declined_at: string | null;
@@ -71,6 +72,7 @@ export function normalizeProposal(row: Record<string, unknown>): ProposalRecord 
     valid_until: asDate(row.valid_until),
     notes: text(row.notes),
     share_token: String(row.share_token ?? ""),
+    share_revoked_at: text(row.share_revoked_at),
     sent_at: text(row.sent_at),
     accepted_at: text(row.accepted_at),
     declined_at: text(row.declined_at),

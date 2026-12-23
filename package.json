@@ -12,6 +12,7 @@
     "types:check-drift": "./scripts/check-types-drift.sh",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:isolation": "node scripts/verify-commercial-isolation.mjs",
     "prebuild": "npm test"
   },
   "dependencies": {

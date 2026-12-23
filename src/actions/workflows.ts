@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { asDate, asNumber, asRow, asRows, commercialFrom, isMissingRelation, isUniqueViolation } from "@/lib/commercial/db";
-import { matchWorkflow, utcToday, type WorkflowActionKind, type WorkflowMatch, type WorkflowTrigger } from "@/lib/commercial/engine";
+import { asDate, asNumber, asRow, asRows, commercialFrom, isMissingRelation } from "@/lib/commercial/db";
+import { type WorkflowActionKind, type WorkflowMatch, type WorkflowTrigger } from "@/lib/commercial/engine";
+import { calendarDateInTimeZone } from "@/lib/commercial/schedule";
+import { createWorkflowTask, executeWorkflow } from "@/lib/commercial/workflow-runner";
 import { workflowSchema } from "@/lib/commercial/schema";
 import { migrationHint, requireCommercial } from "@/lib/commercial/session";
 import { fail, ok, type ActionResult } from "@/lib/utils/errors";
@@ -26,6 +28,10 @@ export interface WorkflowRunRecord {
   subject_id: string;
   action_item_id: string | null;
   created_at: string;
+  attempt_count: number;
+  source: "manual" | "schedule";
+  error_message: string | null;
+  evaluated_on: string | null;
 }
 
 function asTrigger(value: unknown): WorkflowTrigger {
@@ -82,6 +88,10 @@ export async function listWorkflows(): Promise<ActionResult<{ workflows: Workflo
       subject_id: String(row.subject_id ?? ""),
       action_item_id: typeof row.action_item_id === "string" ? row.action_item_id : null,
       created_at: String(row.created_at ?? ""),
+      attempt_count: asNumber(row.attempt_count, 1),
+      source: row.source === "schedule" ? "schedule" : "manual",
+      error_message: typeof row.error_message === "string" ? row.error_message : null,
+      evaluated_on: asDate(row.evaluated_on),
     })),
   });
 }
@@ -123,7 +133,7 @@ export async function setWorkflowActive(id: string, isActive: boolean): Promise<
   return ok({ id });
 }
 
-export async function runWorkflow(id: string): Promise<ActionResult<{ created: number; skipped: number; pending: number }>> {
+export async function runWorkflow(id: string): Promise<ActionResult<{ created: number; skipped: number; pending: number; failed: number }>> {
   const gate = await requireCommercial("workflow_automation");
   if (!gate.ok) return gate.error;
   const loaded = await commercialFrom(gate.supabase, "workflows")
@@ -135,56 +145,15 @@ export async function runWorkflow(id: string): Promise<ActionResult<{ created: n
   if (loaded.error || !row) return fail("Workflow not found.", "NOT_FOUND");
   const workflow = normalizeWorkflow(row);
   if (!workflow.is_active) return fail("This workflow is paused.", "VALIDATION_ERROR");
-  const today = utcToday();
-  const matches = matchWorkflow(
-    { id: workflow.id, name: workflow.name, trigger: workflow.trigger_kind, thresholdDays: workflow.threshold_days },
-    await loadContext(gate.supabase, gate.userId, today, workflow.trigger_kind)
-  ).slice(0, 100);
-
-  let created = 0;
-  let skipped = 0;
-  let pending = 0;
-  for (const match of matches) {
-    const needsApproval = workflow.requires_approval;
-    if (needsApproval || workflow.action_kind === "flag_review") {
-      const inserted = await insertRun(
-        gate.supabase,
-        gate.userId,
-        workflow.id,
-        match,
-        needsApproval ? "pending_approval" : "completed",
-        match.detail
-      );
-      if (inserted === "duplicate") skipped += 1;
-      else if (inserted === "ok" && needsApproval) pending += 1;
-      else if (inserted === "ok") created += 1;
-      continue;
-    }
-    const reserved = await insertRun(gate.supabase, gate.userId, workflow.id, match, "completed", match.detail);
-    if (reserved === "duplicate") {
-      skipped += 1;
-      continue;
-    }
-    if (reserved !== "ok") continue;
-    const actionItemId = await createTask(gate.supabase, gate.userId, workflow.trigger_kind, match, today);
-    if (!actionItemId) {
-      await commercialFrom(gate.supabase, "workflow_runs")
-        .delete()
-        .eq("workflow_id", workflow.id)
-        .eq("dedupe_key", match.dedupeKey)
-        .eq("user_id", gate.userId);
-      continue;
-    }
-    await commercialFrom(gate.supabase, "workflow_runs")
-      .update({ action_item_id: actionItemId })
-      .eq("workflow_id", workflow.id)
-      .eq("dedupe_key", match.dedupeKey)
-      .eq("user_id", gate.userId);
-    created += 1;
-  }
+  const calendar = await workspaceCalendar(gate.supabase, gate.userId);
+  const result = await executeWorkflow(gate.supabase, gate.userId, workflow, {
+    today: calendar.date,
+    source: "manual",
+    timeZone: calendar.timeZone,
+  });
   revalidatePath("/automations");
   revalidatePath("/activities");
-  return ok({ created, skipped, pending });
+  return ok(result);
 }
 
 export async function approveWorkflowRun(id: string): Promise<ActionResult<{ id: string }>> {
@@ -207,7 +176,8 @@ export async function approveWorkflowRun(id: string): Promise<ActionResult<{ id:
   const workflow = normalizeWorkflow(workflowRow);
   let actionItemId: string | null = null;
   if (workflow.action_kind === "create_task") {
-    actionItemId = await createTask(gate.supabase, gate.userId, workflow.trigger_kind, {
+    const calendar = await workspaceCalendar(gate.supabase, gate.userId);
+    actionItemId = await createWorkflowTask(gate.supabase, gate.userId, workflow.trigger_kind, {
       subjectType: String(run.subject_type) as WorkflowMatch["subjectType"],
       subjectId: String(run.subject_id),
       dedupeKey: String(run.dedupe_key ?? ""),
@@ -215,7 +185,7 @@ export async function approveWorkflowRun(id: string): Promise<ActionResult<{ id:
       detail: String(run.summary ?? ""),
       dealId: run.subject_type === "deal" ? String(run.subject_id) : null,
       companyId: null,
-    }, utcToday());
+    }, calendar.date);
     if (!actionItemId) return fail("Couldn't create the task.", "DATABASE_ERROR");
   }
   const updated = await commercialFrom(gate.supabase, "workflow_runs")
@@ -246,162 +216,13 @@ export async function dismissWorkflowRun(id: string): Promise<ActionResult<{ id:
   return ok({ id });
 }
 
-async function loadContext(supabase: unknown, userId: string, today: string, trigger: WorkflowTrigger) {
-  const empty = { today, deals: [], followups: [], proposals: [], commitments: [] };
-  if (trigger === "deal_stage_unchanged") {
-    const deals = await commercialFrom(supabase, "deals")
-      .select("id,title,status,stage_changed_at,company_id")
-      .eq("user_id", userId)
-      .eq("status", "open")
-      .eq("is_active", true)
-      .limit(300);
-    return {
-      ...empty,
-      deals: asRows<Record<string, unknown>>(deals.data).map((row) => ({
-        id: String(row.id),
-        title: String(row.title ?? "Deal"),
-        status: "open",
-        stageChangedOn: asDate(row.stage_changed_at),
-        companyId: typeof row.company_id === "string" ? row.company_id : null,
-      })),
-    };
-  }
-  if (trigger === "followup_overdue") {
-    const items = await commercialFrom(supabase, "action_items")
-      .select("id,title,due_date,status,deal_id,company_id")
-      .eq("user_id", userId)
-      .in("status", ["pending", "overdue"])
-      .limit(300);
-    return {
-      ...empty,
-      followups: asRows<Record<string, unknown>>(items.data).map((row) => ({
-        id: String(row.id),
-        title: String(row.title ?? "Follow-up"),
-        dueDate: asDate(row.due_date),
-        status: String(row.status ?? "pending"),
-        dealId: typeof row.deal_id === "string" ? row.deal_id : null,
-        companyId: typeof row.company_id === "string" ? row.company_id : null,
-      })),
-    };
-  }
-  if (trigger === "proposal_accepted") {
-    const proposals = await commercialFrom(supabase, "proposals")
-      .select("id,number,title,status,deal_id,company_id")
-      .eq("user_id", userId)
-      .eq("status", "accepted")
-      .limit(200);
-    return {
-      ...empty,
-      proposals: asRows<Record<string, unknown>>(proposals.data).map((row) => ({
-        id: String(row.id),
-        number: String(row.number ?? ""),
-        title: String(row.title ?? ""),
-        status: "accepted",
-        dealId: typeof row.deal_id === "string" ? row.deal_id : null,
-        companyId: typeof row.company_id === "string" ? row.company_id : null,
-      })),
-    };
-  }
-  const commitments = await commercialFrom(supabase, "customer_commitments")
-    .select("id,title,renewal_date,status,deal_id,company_id")
+
+async function workspaceCalendar(supabase: unknown, userId: string): Promise<{ date: string; timeZone: string }> {
+  const profile = await commercialFrom(supabase, "business_profiles")
+    .select("timezone")
     .eq("user_id", userId)
-    .in("status", ["upcoming", "due"])
-    .limit(200);
-  return {
-    ...empty,
-    commitments: asRows<Record<string, unknown>>(commitments.data).map((row) => ({
-      id: String(row.id),
-      title: String(row.title ?? "Renewal"),
-      renewalDate: asDate(row.renewal_date) ?? today,
-      status: String(row.status ?? "upcoming"),
-      dealId: typeof row.deal_id === "string" ? row.deal_id : null,
-      companyId: typeof row.company_id === "string" ? row.company_id : null,
-    })),
-  };
-}
-
-async function createTask(
-  supabase: unknown,
-  userId: string,
-  trigger: WorkflowTrigger,
-  match: WorkflowMatch,
-  today: string
-): Promise<string | null> {
-  let dealId = match.dealId;
-  let companyId = match.companyId;
-  if (match.subjectType === "deal") {
-    const deal = await commercialFrom(supabase, "deals")
-      .select("company_id")
-      .eq("id", match.subjectId)
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (typeof deal.data?.company_id === "string") companyId = deal.data.company_id;
-    dealId = match.subjectId;
-  }
-  if (match.subjectType === "proposal") {
-    const proposal = await commercialFrom(supabase, "proposals")
-      .select("deal_id,company_id")
-      .eq("id", match.subjectId)
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (proposal.data) {
-      dealId = typeof proposal.data.deal_id === "string" ? proposal.data.deal_id : dealId;
-      companyId = typeof proposal.data.company_id === "string" ? proposal.data.company_id : companyId;
-    }
-  }
-  if (match.subjectType === "commitment") {
-    const commitment = await commercialFrom(supabase, "customer_commitments")
-      .select("deal_id,company_id")
-      .eq("id", match.subjectId)
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (commitment.data) {
-      dealId = typeof commitment.data.deal_id === "string" ? commitment.data.deal_id : dealId;
-      companyId = typeof commitment.data.company_id === "string" ? commitment.data.company_id : companyId;
-    }
-  }
-  const inserted = await commercialFrom(supabase, "action_items")
-    .insert({
-      user_id: userId,
-      title: match.title.slice(0, 180),
-      description: match.detail.slice(0, 1000),
-      due_date: today,
-      status: "pending",
-      priority: 2,
-      action_type: trigger === "proposal_accepted" ? "other" : "follow_up_call",
-      source: "manual",
-      deal_id: dealId,
-      company_id: companyId,
-    })
-    .select("id")
-    .single();
-  return inserted.data?.id ? String(inserted.data.id) : null;
-}
-
-async function insertRun(
-  supabase: unknown,
-  userId: string,
-  workflowId: string,
-  match: WorkflowMatch,
-  status: "pending_approval" | "completed" | "skipped" | "failed",
-  summary: string,
-  actionItemId: string | null = null
-): Promise<"ok" | "duplicate" | "error"> {
-  const inserted = await commercialFrom(supabase, "workflow_runs")
-    .insert({
-      user_id: userId,
-      workflow_id: workflowId,
-      dedupe_key: match.dedupeKey,
-      subject_type: match.subjectType,
-      subject_id: match.subjectId,
-      status,
-      summary,
-      action_item_id: actionItemId,
-      decided_at: status === "pending_approval" ? null : new Date().toISOString(),
-    })
-    .select("id")
-    .single();
-  if (isUniqueViolation(inserted.error)) return "duplicate";
-  if (inserted.error || !inserted.data?.id) return "error";
-  return "ok";
+    .maybeSingle();
+  const zone = asRow<Record<string, unknown>>(profile.data)?.timezone;
+  const calendar = calendarDateInTimeZone(new Date(), typeof zone === "string" && zone.trim() ? zone : "UTC");
+  return { date: calendar.date, timeZone: calendar.timeZone };
 }

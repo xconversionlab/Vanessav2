@@ -60,6 +60,12 @@ export function isMissingRelation(error: DbError | null): boolean {
   );
 }
 
+export function isMissingColumn(error: DbError | null): boolean {
+  if (!error) return false;
+  const message = error.message.toLowerCase();
+  return error.code === "42703" || error.code === "PGRST204" || (message.includes("column") && message.includes("does not exist"));
+}
+
 export function isUniqueViolation(error: DbError | null): boolean {
   if (!error) return false;
   return error.code === "23505" || error.message.toLowerCase().includes("duplicate");

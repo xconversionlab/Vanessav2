@@ -103,4 +103,20 @@ describe("public quotation response", () => {
     expect(result.success).toBe(false);
     expect(harness.tables.proposals?.[0]?.status).toBe("sent");
   });
+
+  it("does not accept a revoked link or a draft", async () => {
+    const proposal = harness.tables.proposals?.[0];
+    if (proposal) proposal.share_revoked_at = "2026-12-20T00:00:00.000Z";
+    const { respondToSharedProposal, getSharedProposal } = await import("./public-share");
+    const revoked = await respondToSharedProposal({ token: TOKEN, decision: "accept", clientName: "Ada" });
+    expect(revoked.success).toBe(false);
+    expect(proposal?.status).toBe("sent");
+    if (proposal) {
+      proposal.share_revoked_at = null;
+      proposal.status = "draft";
+    }
+    const hidden = await getSharedProposal(TOKEN);
+    expect(hidden.success).toBe(false);
+    expect(proposal?.status).toBe("draft");
+  });
 });

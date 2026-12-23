@@ -22,6 +22,7 @@ export default async function SharedRoomPage({ params }: { params: Promise<{ tok
       <p className="text-xs font-semibold uppercase tracking-wider text-text-secondary">{room.sellerName}</p>
       <h1 className="mt-2 font-serif text-3xl">{room.title}</h1>
       {room.intro && <p className="mt-3 text-sm">{room.intro}</p>}
+      {room.expiresOn && <p className="mt-2 text-xs text-text-secondary">Available through {room.expiresOn}.</p>}
       <ul className="mt-6 space-y-3">
         {room.items.map((item, index) => (
           <li key={`${item.title}-${index}`} className="rounded-xl border border-border bg-surface p-4">
