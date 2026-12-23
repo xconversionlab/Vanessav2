@@ -21,7 +21,11 @@ export type FeatureKey =
   | "email_automation"
   | "team_collaboration"
   | "advanced_analytics"
-  | "admin_controls";
+  | "admin_controls"
+  | "commercial_proposals"
+  | "retention_intelligence"
+  | "revenue_forecasting"
+  | "workflow_automation";
 
 export interface FeatureDefinition {
   key: FeatureKey;
@@ -267,6 +271,54 @@ export const FEATURE_DEFINITIONS: Record<FeatureKey, FeatureDefinition> = {
       "Dedicated administrative governance controls",
     ],
   },
+  commercial_proposals: {
+    key: "commercial_proposals",
+    label: "Branded quotations & deal rooms",
+    description: "Line-item quotations with tax, discount, revisions, PDF export, acceptance tracking, and a client room tied to the deal.",
+    category: "Automation",
+    minimumPlan: "studio",
+    benefits: [
+      "Quotations calculated from saved line items, not a pasted total",
+      "Client acceptance recorded against the deal",
+      "A deal room that only shows what you chose to share",
+    ],
+  },
+  retention_intelligence: {
+    key: "retention_intelligence",
+    label: "Renewals & repeat-sales signals",
+    description: "Saved renewal dates plus quiet won customers who have no open follow-on deal.",
+    category: "Analytics",
+    minimumPlan: "studio",
+    benefits: [
+      "Renewal dates you set, with due and overdue states",
+      "Won customers with no open next deal after a quiet period",
+      "No invented health score",
+    ],
+  },
+  revenue_forecasting: {
+    key: "revenue_forecasting",
+    label: "Target forecasting",
+    description: "Best, expected, and conservative projections for one currency and one date range, compared with a target you set.",
+    category: "Analytics",
+    minimumPlan: "studio",
+    benefits: [
+      "Expected value uses the probability saved on each deal",
+      "Best case is the unweighted open amount",
+      "Conservative counts only deals at 60% or higher",
+    ],
+  },
+  workflow_automation: {
+    key: "workflow_automation",
+    label: "Checked workflows",
+    description: "Trigger-and-action checks with a run history, duplicate prevention, and approval before a task is created.",
+    category: "Automation",
+    minimumPlan: "team",
+    benefits: [
+      "The same situation is not queued twice",
+      "Creating a task waits for your approval",
+      "Every run is stored with its outcome",
+    ],
+  },
 };
 
 export const ALL_FEATURE_KEYS = Object.keys(FEATURE_DEFINITIONS) as FeatureKey[];
@@ -315,6 +367,10 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
       team_collaboration: false,
       advanced_analytics: false,
       admin_controls: false,
+      commercial_proposals: false,
+      retention_intelligence: false,
+      revenue_forecasting: false,
+      workflow_automation: false,
     },
     isActive: true,
     sortOrder: 1,
@@ -348,6 +404,10 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
       team_collaboration: false,
       advanced_analytics: false,
       admin_controls: false,
+      commercial_proposals: true,
+      retention_intelligence: true,
+      revenue_forecasting: true,
+      workflow_automation: false,
     },
     isActive: true,
     sortOrder: 2,
@@ -381,6 +441,10 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
       team_collaboration: true,
       advanced_analytics: true,
       admin_controls: false,
+      commercial_proposals: true,
+      retention_intelligence: true,
+      revenue_forecasting: true,
+      workflow_automation: true,
     },
     isActive: true,
     sortOrder: 3,
@@ -414,6 +478,10 @@ export const DEFAULT_PLANS: Record<PlanId, SubscriptionPlanRecord> = {
       team_collaboration: true,
       advanced_analytics: true,
       admin_controls: true,
+      commercial_proposals: true,
+      retention_intelligence: true,
+      revenue_forecasting: true,
+      workflow_automation: true,
     },
     isActive: true,
     sortOrder: 4,

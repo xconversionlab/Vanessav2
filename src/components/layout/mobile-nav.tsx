@@ -27,19 +27,35 @@ import {
   BriefcaseBusiness,
   Wand2,
   UserCog,
+  Radar,
+  ShieldAlert,
+  Receipt,
+  FolderOpen,
+  Repeat,
+  TrendingUp,
+  Workflow,
+  Factory,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
 const NAV = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/revenue", label: "Leaks", icon: Radar },
   { href: "/deals", label: "Deals", icon: Kanban },
   { href: "/activities", label: "Tasks", icon: CalendarClock },
-  { href: "/process", label: "Process", icon: FileText },
 ] as const;
 
 const MORE = [
+  { href: "/process", label: "Process", icon: FileText },
   { href: "/intelligence", label: "Intelligence Hub", icon: Wand2 },
+  { href: "/health", label: "Data health", icon: ShieldAlert },
+  { href: "/proposals", label: "Quotations", icon: Receipt },
+  { href: "/rooms", label: "Deal rooms", icon: FolderOpen },
+  { href: "/retention", label: "Renewals", icon: Repeat },
+  { href: "/forecast", label: "Forecast", icon: TrendingUp },
+  { href: "/automations", label: "Workflows", icon: Workflow },
+  { href: "/settings/industry", label: "Industry setup", icon: Factory },
   { href: "/pipelines", label: "Pipelines", icon: GitBranch },
   { href: "/customers", label: "Customers (B2C)", icon: UserCheck },
   { href: "/companies", label: "Companies", icon: Building2 },
@@ -77,8 +93,9 @@ export function MobileNav({ isFounder = false }: { isFounder?: boolean }) {
           <div className="mb-3 flex items-center justify-between">
             <span className="font-semibold">All CRM Modules</span>
             <button
+              type="button"
               onClick={() => setOpen(false)}
-              className="rounded-xl border border-border p-2"
+              className="rounded-xl border border-border p-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
               aria-label="Close navigation"
             >
               <X size={18} />

@@ -16,6 +16,10 @@ function isPassthroughApiPath(path: string): boolean {
   return PASSTHROUGH_API_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix));
 }
 
+function isPublicPath(path: string): boolean {
+  return PUBLIC_PATHS.has(path) || path.startsWith("/share/");
+}
+
 function resolveCookieOptions(request: NextRequest, options: CookieOptions): CookieOptions {
   const forwardedProto = request.headers.get("x-forwarded-proto");
   const isHttps = request.nextUrl.protocol === "https:" || forwardedProto === "https";
@@ -89,7 +93,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(target);
   }
 
-  if (!privateMode && PUBLIC_PATHS.has(path)) {
+  if (!privateMode && isPublicPath(path)) {
     return NextResponse.next({ request });
   }
 

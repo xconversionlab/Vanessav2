@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { processEmailQueue } from "@/lib/email/queue";
 import { getWorkspaceEntitlements } from "@/lib/billing/entitlements";
 import { hasFeature } from "@/lib/billing/plans";
+import { executeScheduledWorkflows } from "@/lib/commercial/workflow-schedule-run";
 
 function isValidCronAuthorization(authHeader: string | null, cronSecret: string): boolean {
   if (!authHeader) return false;
@@ -51,7 +52,8 @@ export async function GET(request: Request) {
 
   if (error) {
     console.error("Cron queue query failed", { code: error.code });
-    return NextResponse.json({ error: "Couldn't query the queue" }, { status: 500 });
+    const workflows = await workflowSummary(supabase);
+    return NextResponse.json({ error: "Couldn't query the queue", workflows }, { status: 500 });
   }
 
   const uniqueUserIds = Array.from(new Set((usersWithPending ?? []).map((r) => r.user_id)));
@@ -75,5 +77,21 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ processedUsers: uniqueUserIds.length, rolledOverQuotas, results });
+  const workflows = await workflowSummary(supabase);
+  return NextResponse.json({
+    processedUsers: uniqueUserIds.length,
+    rolledOverQuotas,
+    results,
+    workflows,
+  });
+}
+
+async function workflowSummary(supabase: ReturnType<typeof createAdminClient>) {
+  try {
+    return await executeScheduledWorkflows(supabase);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "workflow schedule failed";
+    console.error("Scheduled workflows failed", { message });
+    return { error: "Scheduled workflows failed" };
+  }
 }

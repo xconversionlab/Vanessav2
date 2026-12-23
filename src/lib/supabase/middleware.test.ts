@@ -65,6 +65,17 @@ describe("middleware updateSession — direct-to-dashboard single-user flow", ()
     expect(mockMintOwnerSession).not.toHaveBeenCalled();
   });
 
+  it("commercial mode serves client share links without a session", async () => {
+    delete process.env.VANESSA_PRIVATE_OWNER_MODE;
+    const { updateSession } = await import("./middleware");
+    const response = await updateSession(
+      new NextRequest("http://localhost:3000/share/proposal/abc123")
+    );
+    expect(response.status).toBe(200);
+    expect(mockGetUser).not.toHaveBeenCalled();
+    expect(mockMintOwnerSession).not.toHaveBeenCalled();
+  });
+
   it("commercial mode rejects legacy owner cookies but accepts individual user sessions", async () => {
     delete process.env.VANESSA_PRIVATE_OWNER_MODE;
     const { updateSession } = await import("./middleware");

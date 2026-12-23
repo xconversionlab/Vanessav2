@@ -28,6 +28,14 @@ import {
   BriefcaseBusiness,
   Wand2,
   UserCog,
+  Radar,
+  ShieldAlert,
+  Receipt,
+  FolderOpen,
+  Repeat,
+  TrendingUp,
+  Workflow,
+  Factory,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import type { FeatureKey, WorkspaceEntitlements } from "@/lib/billing/plans";
@@ -45,6 +53,8 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Command",
     items: [
       { href: "/dashboard", label: "Command Center", icon: LayoutDashboard },
+      { href: "/revenue", label: "Revenue leaks", icon: Radar },
+      { href: "/health", label: "Data health", icon: ShieldAlert },
       {
         href: "/intelligence",
         label: "Intelligence Hub",
@@ -63,6 +73,17 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/companies", label: "Companies", icon: Building2 },
       { href: "/contacts", label: "Contacts", icon: Users },
       { href: "/catalog", label: "Products & Services", icon: Package },
+    ],
+  },
+  {
+    label: "Revenue system",
+    items: [
+      { href: "/proposals", label: "Quotations", icon: Receipt, feature: "commercial_proposals" },
+      { href: "/rooms", label: "Deal rooms", icon: FolderOpen, feature: "commercial_proposals" },
+      { href: "/retention", label: "Renewals", icon: Repeat, feature: "retention_intelligence" },
+      { href: "/forecast", label: "Forecast", icon: TrendingUp, feature: "revenue_forecasting" },
+      { href: "/automations", label: "Workflows", icon: Workflow, feature: "workflow_automation" },
+      { href: "/settings/industry", label: "Industry setup", icon: Factory },
     ],
   },
   {
