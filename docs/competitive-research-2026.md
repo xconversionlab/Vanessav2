@@ -15,13 +15,23 @@ AI-native challengers (Attio, Clarify, Day AI, Lightfield, Zero, etc.) focus on 
 ## Positioning
 Vanessa is an AI-powered Revenue Operating System that actively helps businesses **generate, protect, and grow revenue** rather than merely store contacts. Focus on measurable actions (completed follow-ups, recovered opportunities, velocity) over vanity metrics.
 
+## Phase 2 product decisions (Dec 2026)
+
+Public list prices checked against comparison write-ups dated December 2026, not Vanessa usage data:
+
+- HubSpot native quotes are described as a Revenue Hub capability, commonly cited from about $85 per seat per month billed annually, not the free CRM.
+- PandaDoc is cited with a free cap (about 5 documents a month) and paid seats from about $19 per month billed annually; deal rooms and CRM sync are described on the higher Business tier, about $49 per seat billed annually.
+- Qwilr is cited from about $35 per user per month billed annually, with document metering and higher minimums for branding and Salesforce.
+
+Vanessa keeps quotations, a selective deal room, renewals, and target forecasting inside the workspace price (Studio for quotes, rooms, renewals, and forecasting; Team for checked workflows) instead of a second per-seat proposal subscription. The tradeoff is explicit: client acceptance is a recorded decision on the deal's next step, not a certified e-signature and not a payment. Totals are integer cents. Forecasts never convert currencies or invent close dates. Workflows run on demand, store every outcome, and do not queue the same record twice.
+
 ## Implementation Priorities (highest commercial impact / feasibility)
-- Revenue Leak Detector + Next Best Action Engine (deterministic first) — **in progress on this branch**
-- Data Health Centre (duplicates, incomplete, outdated)
-- Smart Proposals + Digital Deal Rooms
-- Customer Retention / Reactivation engine
-- Enhanced industry onboarding templates
-- No-code automation with execution history
-- Forecasting with clear assumptions
+- Revenue Leak Detector + Next Best Action Engine (deterministic first) — shipped on this branch
+- Data Health Centre (duplicates, incomplete, outdated) — read-only scan shipped
+- Smart Proposals + Digital Deal Rooms — shipped, migration not applied to production
+- Customer Retention / Reactivation engine — shipped
+- Enhanced industry onboarding templates — shipped
+- No-code automation with execution history — on-demand, with approval
+- Forecasting with clear assumptions — shipped against a saved target
 
 Sources: Public pricing pages and 2026 comparison analyses from SaaSToolIndex, Flozic, ZielLab, Geekflare, Deliberate Directions, and vendor sites (HubSpot, Salesforce, Zoho, Attio, Pipedrive, etc.). All figures approximate as of late 2026.

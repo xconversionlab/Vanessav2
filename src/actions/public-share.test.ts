@@ -1,0 +1,106 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const harness = vi.hoisted(() => {
+  const tables: Record<string, Record<string, unknown>[]> = {
+    proposals: [],
+    deals: [],
+    proposal_lines: [],
+    business_profiles: [],
+  };
+
+  function from(table: string) {
+    const filters: [string, unknown][] = [];
+    let patch: Record<string, unknown> | null = null;
+    const api = {
+      select() {
+        return api;
+      },
+      update(next: Record<string, unknown>) {
+        patch = next;
+        return api;
+      },
+      eq(column: string, value: unknown) {
+        filters.push([column, value]);
+        return api;
+      },
+      order() {
+        return api;
+      },
+      maybeSingle: async () => finish(true),
+      then(resolve: (value: { data: unknown; error: null }) => unknown) {
+        return Promise.resolve(resolve(finish(false)));
+      },
+    };
+    function finish(single: boolean): { data: unknown; error: null } {
+      const rows = (tables[table] ?? []).filter((row) => filters.every(([key, value]) => row[key] === value));
+      if (patch) {
+        for (const row of rows) Object.assign(row, patch);
+      }
+      return { data: single ? rows[0] ?? null : rows, error: null };
+    }
+    return api;
+  }
+
+  return { tables, from };
+});
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ from: harness.from }),
+}));
+
+const TOKEN = "a".repeat(64);
+
+describe("public quotation response", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  beforeEach(() => {
+    harness.tables.proposals = [
+      {
+        id: "p1",
+        user_id: "user-1",
+        deal_id: "deal-1",
+        number: "Q-2026-0008",
+        status: "sent",
+        valid_until: "2026-12-31",
+        share_token: TOKEN,
+      },
+    ];
+    harness.tables.deals = [{ id: "deal-1", user_id: "user-1", status: "open", next_step: "Send quote" }];
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-23T12:00:00.000Z"));
+  });
+
+  it("records acceptance on the quotation and the deal next step without marking the deal won", async () => {
+    const { respondToSharedProposal } = await import("./public-share");
+    const result = await respondToSharedProposal({ token: TOKEN, decision: "accept", clientName: "Ada" });
+    expect(result.success).toBe(true);
+    const proposal = harness.tables.proposals?.[0];
+    const deal = harness.tables.deals?.[0];
+    expect(proposal?.status).toBe("accepted");
+    expect(deal?.status).toBe("open");
+    expect(deal?.won_at).toBeUndefined();
+    expect(String(deal?.next_step)).toContain("accepted");
+    expect(String(deal?.next_step)).toContain("Ada");
+    expect(String(deal?.next_step)).toContain("before marking the deal won");
+  });
+
+  it("refuses an expired quotation and leaves the deal alone", async () => {
+    const proposal = harness.tables.proposals?.[0];
+    const deal = harness.tables.deals?.[0];
+    if (proposal) proposal.valid_until = "2026-12-01";
+    const { respondToSharedProposal } = await import("./public-share");
+    const result = await respondToSharedProposal({ token: TOKEN, decision: "accept", clientName: "Ada" });
+    expect(result.success).toBe(false);
+    expect(proposal?.status).toBe("sent");
+    expect(deal?.next_step).toBe("Send quote");
+  });
+
+  it("rejects a token that is not 64 hex characters", async () => {
+    const { respondToSharedProposal } = await import("./public-share");
+    const result = await respondToSharedProposal({ token: "short", decision: "decline" });
+    expect(result.success).toBe(false);
+    expect(harness.tables.proposals?.[0]?.status).toBe("sent");
+  });
+});

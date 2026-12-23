@@ -292,6 +292,15 @@ export default async function DashboardPage() {
         <Link href="/health" className="rounded-xl border border-border bg-surface px-3 py-2 font-medium hover:border-accent-primary">
           Check data health
         </Link>
+        <Link href="/proposals" className="rounded-xl border border-border bg-surface px-3 py-2 font-medium hover:border-accent-primary">
+          Quotations
+        </Link>
+        <Link href="/forecast" className="rounded-xl border border-border bg-surface px-3 py-2 font-medium hover:border-accent-primary">
+          Forecast
+        </Link>
+        <Link href="/retention" className="rounded-xl border border-border bg-surface px-3 py-2 font-medium hover:border-accent-primary">
+          Renewals
+        </Link>
       </div>
 
       {dealCurrencyTotals.length > 0 && (
